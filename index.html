@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>Wind Pusher v1.1 – Neighbours</title>
-<meta name="claude:search" content="Interactive wind flow simulator. Shows air moving live over buildings (section) or around them (plan), for one building or groups of up to 12, including round towers, domes and street canyons. Compare wind loads with a baseline or the Eurocode, sweep a parameter, see the vortex shedding frequency, add notes and dimensions, and make A4 calculation sheet reports. Explains the lattice Boltzmann method. Dark neon violet engineering tool, a small CFD or virtual wind tunnel app in the style of Frame Pusher.">
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>Wind Pusher v1.2 – Face Value</title>
+<meta name="claude:search" content="Interactive wind flow simulator. Shows air moving live over buildings (section) or around them (plan), for one building or groups of up to 12, including round towers, domes and street canyons. Draws scaled pressure diagrams on the faces. Compare wind loads with a baseline or the Eurocode, sweep a parameter, see the vortex shedding frequency, add notes and dimensions, and make A4 calculation sheet reports. Explains the lattice Boltzmann method. Dark neon violet engineering tool, a small CFD or virtual wind tunnel app in the style of Frame Pusher.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 /* Frame Pusher look (v1.24 "cyberpunk" tokens), rewritten as one layer */
@@ -72,9 +72,11 @@ dialog.wide{width:min(900px,calc(100% - 24px))}dialog h5{margin:14px 0 6px;font-
 .rpR{display:flex;flex-direction:column;min-width:0;min-height:0}.rpTb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid color-mix(in srgb,var(--acc) 45%,var(--line))}.rpTb select{width:auto}.rpTb .sp{flex:1}.rpMsg{color:var(--mut);font-size:12px}.rpPv{flex:1;min-height:0;overflow:auto;padding:20px 24px;text-align:center}.rpPv svg{box-shadow:0 6px 28px -8px rgba(0,0,0,.55);max-width:none}.pn{color:var(--mut);font-size:12px;margin:6px 0 20px}
 @media(max-width:760px){.rp{display:block;overflow:auto}.rpL{overflow:visible;border-right:0}.rpPv{overflow:visible;padding:12px}.rpTb{position:sticky;top:0}.lb{grid-template-columns:1fr}.gal{grid-template-columns:1fr 1fr}#pop{max-height:none}}
 #ui:focus-visible{outline:1px solid color-mix(in srgb,var(--neon2) 60%,transparent);outline-offset:-1px}.lb label{display:flex}
+#pdBox{display:flex;flex-direction:column;gap:7px}#pdBox .three button{padding:5px 2px}
+#leg #lgp{display:block;color:var(--mut);margin-bottom:4px;font-size:11px}
 </style></head>
 <body data-view="S">
-<nav id="top"><a href="https://ankacha.github.io/" title="Home (ankacha.github.io)" aria-label="Home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h5v-5.5h3V20h5V9.5"/></svg></a><h1>Wind Pusher</h1><small>v1.1</small>
+<nav id="top"><a href="https://ankacha.github.io/" title="Home (ankacha.github.io)" aria-label="Home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h5v-5.5h3V20h5V9.5"/></svg></a><h1>Wind Pusher</h1><small>v1.2</small>
 <button id="bEx">Examples</button><button id="bOpen">Open</button><button id="bSave">Save</button><button id="bRep">⎙ Report</button>
 <button id="bChk">✓ Verification</button><button id="bHow">How it works</button><button id="bGuide">Guide</button><button id="bLim">Limits</button><button id="bAbout">About &amp; changelog</button>
 <button id="theme" aria-label="Switch between light and dark" title="Light / dark"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button></nav>
@@ -108,6 +110,13 @@ dialog.wide{width:min(900px,calc(100% - 24px))}dialog h5{margin:14px 0 6px;font-
 <input class="P" type="range" id="tr" min="0" max="355" step="5" aria-label="Turn the building in the wind">
 <label class="col S">Wind blows onto<select id="sd"><option value="0">The left face</option><option value="180">The right face (turns it round)</option></select></label>
 <label class="col">Ground<select id="z0"><option value="0.003">Open sea or lake shore</option><option value="0.05">Open country</option><option value="0.3">Suburbs or woodland</option><option value="1">Town centre</option></select></label>
+<h2>Pressure diagrams</h2>
+<label class="col">Show on the faces<select id="pdS"><option value="avg">Average pressure</option><option value="live">Live pressure</option><option value="off">Off</option></select></label>
+<div id="pdBox"><label class="col" id="pdWl">Buildings<select id="pdW"><option value="1">All buildings</option><option value="0">Selected building only</option></select></label>
+<label class="col">Values in<select id="pdU"><option value="Pa">Pa</option><option value="kPa">kN/m²</option><option value="cp">Pressure coefficient</option></select></label>
+<label class="row"><span>Scale: 1 m =</span><input type="number" id="pdC" min="0" step="any"><i>Pa</i></label>
+<div class="three"><button id="pdM" title="Draw the diagrams smaller">Smaller</button><button id="pdB" title="Draw the diagrams larger">Larger</button><button id="pdA" title="Choose the scale from the wind speed and building size">Auto</button></div>
+<button id="pdX" title="Save the pressure along every face">Export CSV</button></div>
 <h2>Detail</h2>
 <select id="ql" aria-label="Grid detail"><option value="16">Fast: 16 cells per building size</option><option value="32">Standard: 32 cells</option><option value="48">Fine: 48 cells</option></select>
 </aside>
@@ -119,7 +128,7 @@ dialog.wide{width:min(900px,calc(100% - 24px))}dialog h5{margin:14px 0 6px;font-
 <details id="loads" open><summary>Loads on the building</summary><div class="in"><div id="ltab" class="tb"></div><div class="two"><button id="bBase">Set as baseline</button><button id="bClr" hidden>Clear baseline</button></div></div></details>
 <details id="eur"><summary>Eurocode comparison</summary><div class="in"><div id="etab" class="tb"></div><button id="bSite">Site and building values…</button></div></details>
 <details id="swp"><summary>Sweep a parameter</summary><div class="in"><label class="col">Change<select id="sk"></select></label><div id="sr" class="three"><label class="col">From<input type="number" id="sf" step="0.5"></label><label class="col">To<input type="number" id="st" step="0.5"></label><label class="col">Cases<input type="number" id="sn" min="2" max="12" value="5"></label></div><button id="sgo">Run sweep</button><p class="note" id="sp" role="status" hidden></p><div id="sout" class="tb"></div></div></details></div>
-<div id="leg"><span id="lgt">Air speed, m/s</span><canvas id="lgc" width="256" height="1"></canvas><div><span id="lg0">0</span><span id="lgm"></span><span id="lgx"></span></div></div>
+<div id="leg"><small id="lgp" hidden></small><span id="lgt">Air speed, m/s</span><canvas id="lgc" width="256" height="1"></canvas><div><span id="lg0">0</span><span id="lgm"></span><span id="lgx"></span></div></div>
 <div id="pop" hidden></div><div id="chip" hidden></div><div id="toast" role="status" hidden></div></div>
 <div id="bot"><label>Colours <select id="map"><option value="speed">Speed</option><option value="pressure">Pressure</option><option value="none">Off</option></select></label><label>Show <select id="avg"><option value="0">Live flow</option><option value="1">Average flow</option></select></label>
 <label><input type="checkbox" id="oP" checked>Particles</label><label><input type="checkbox" id="oW" checked>Wind profile</label><label><input type="checkbox" id="oD" checked>Dimensions</label><label><input type="checkbox" id="oL" checked>Face numbers</label><label><input type="checkbox" id="oA" checked>Load arrow</label><label><input type="checkbox" id="oN" checked>Annotations</label><label><input type="checkbox" id="oS" checked>Settling readout</label>
@@ -470,7 +479,7 @@ P:[
 /* ---------- model: metres. Each view keeps its own building, in the building's own axes ----------
    b = the buildings in the view, each {p: corners, o: 0, or the number of corners per face on a round one}; k = the selected one, whose loads are shown.
    S = Section: x along the wind, y up.  P = Plan: x along the wind, y across it. turn = degrees (Plan) or 0 / 180 (Section) */
-const M={view:'S',S:{b:PRE.S[0].b,k:0,turn:0,name:PRE.S[0].n},P:{b:PRE.P[0].b,k:0,turn:0,name:PRE.P[0].n,h:30},len:30,U:10,z0:.05,lvl:10,ql:32,spd:4,map:'speed',avg:false,probes:{S:[],P:[]},ann:{S:[],P:[]},base:{},fn:0,ec:{vmap:22,alt:50,dir:-1,shore:50,town:false,into:2,hdis:0,damp:0,qp:0,set:false}};
+const M={view:'S',S:{b:PRE.S[0].b,k:0,turn:0,name:PRE.S[0].n},P:{b:PRE.P[0].b,k:0,turn:0,name:PRE.P[0].n,h:30},len:30,U:10,z0:.05,lvl:10,ql:32,spd:4,map:'speed',avg:false,probes:{S:[],P:[]},ann:{S:[],P:[]},base:{},fn:0,pd:{show:'avg',all:true,unit:'Pa',sc:0},ec:{vmap:22,alt:50,dir:-1,shore:50,town:false,into:2,hdis:0,damp:0,qp:0,set:false}};
 const V=()=>M[M.view],plan=()=>M.view=='P',cur=()=>V().b[V().k],every=()=>V().b.flatMap(b=>b.p),many=()=>V().b.length>1,letter=k=>String.fromCharCode(65+k),MAXB=12;
 const law=z=>Math.log((Math.max(z,0)+M.z0)/M.z0),windAt=z=>M.U*law(z)/law(10);              // log law; M.U is the speed 10 m above the ground here
 const free=y=>plan()?windAt(M.lvl):windAt(y);
@@ -497,7 +506,7 @@ function walls(){return V().b.flatMap((o,k)=>{const p=cells(o.p).filter((_,i)=>i
 function links(){const w=walls(),L=wallLinks(sim.c,(X,Y,ex,ey)=>{let best=0,d0=1e9;const e=Math.hypot(ex,ey),k=G.own[Math.floor(Y+ey*.5)*G.nx+Math.floor(X+ex*.5)];
     w.forEach((f,i)=>{if(f.k!=k)return;const t=clamp(((X-f.a[0])*(f.b[0]-f.a[0])+(Y-f.a[1])*(f.b[1]-f.a[1]))/(f.l*f.l),0,1),d=Math.hypot(X-f.a[0]-t*(f.b[0]-f.a[0]),Y-f.a[1]-t*(f.b[1]-f.a[1]))+.9*(1+(ex*f.n[0]+ey*f.n[1])/e);if(d<d0){d0=d;best=i}});return best});
   L.w=w;L.used=w.map(()=>0);for(let j=5;j<L.info.length;j+=6)L.used[L.info[j]]++;
-  L.c=V().b.map((_,k)=>{const b=bounds(w.filter(f=>f.k==k).flatMap(f=>[f.a,f.b]));return[(b.x0+b.x1)/2,plan()?(b.y0+b.y1)/2:0]});sim.setLinks(L.at);G.L=L}
+  L.c=V().b.map((_,k)=>{const b=bounds(w.filter(f=>f.k==k).flatMap(f=>[f.a,f.b]));return[(b.x0+b.x1)/2,plan()?(b.y0+b.y1)/2:0]});sim.setLinks(L.at);G.L=L;pressBins()}
 /* the push on each building and each wall: fx, fy, m about the building's own centre (Section: middle of its base at ground level) */
 function split(info,wall){const L=G.L,b=L.c.map(()=>({fx:0,fy:0,m:0})),face=new Float64Array(2*L.w.length);
   for(let j=0,o=0;j<wall.length;j++,o+=6){const a=2*(wall[j]-info[o+2]),x=a*info[o],y=a*info[o+1],i=info[o+5],k=L.w[i].k,c=L.c[k],t=b[k];t.fx+=x;t.fy+=y;t.m+=x*(info[o+4]-c[1])-y*(info[o+3]-c[0]);face[2*i]+=x;face[2*i+1]+=y}
@@ -522,10 +531,10 @@ const turnover=()=>G.R/G.dx/G.uR;                                            // 
 
 /* ---------- averages: start once the flow has settled, restart after any change to the building or ground ---------- */
 let run=0,A=null;
-function settle(){run=0;mean=null;TR.t=[];TR.b=V().b.map(()=>({a:[],b:[]}));A={n:0,sum:new Float64Array(3*G.nx*G.ny),b:V().b.map(()=>({fx:[],fy:[],m:[]})),w:[],face:new Float64Array(2*G.L.w.length)};term.t=performance.now();dirty=true}
+function settle(){run=0;mean=null;TR.t=[];TR.b=V().b.map(()=>({a:[],b:[]}));A={n:0,sum:new Float64Array(3*G.nx*G.ny),b:V().b.map(()=>({fx:[],fy:[],m:[]})),w:[],pb:new Float64Array(G.P.n),face:new Float64Array(2*G.L.w.length)};term.t=performance.now();dirty=true}
 const settled=()=>run/turnover()>=SETTLE,done=()=>A.n/turnover()/ENOUGH;
-function record(o,m){run+=m;if(o.links!=G.L.at)return;const f=split(G.L.info,o.wall);trace(f);if(!settled())return;const s=A.sum,v=o.vel;for(let i=0;i<s.length;i++)s[i]+=m*v[i];A.n+=m;
-  f.b.forEach((q,k)=>{for(const i in q)A.b[k][i].push(q[i])});A.w.push(m);for(let i=0;i<f.face.length;i++)A.face[i]+=m*f.face[i]}
+function record(o,m){run+=m;if(o.links!=G.L.at)return;const f=split(G.L.info,o.wall),pb=G.P.live=binsOf(o.vel);trace(f);if(!settled())return;const s=A.sum,v=o.vel;for(let i=0;i<s.length;i++)s[i]+=m*v[i];A.n+=m;
+  f.b.forEach((q,k)=>{for(const i in q)A.b[k][i].push(q[i])});A.w.push(m);for(let i=0;i<f.face.length;i++)A.face[i]+=m*f.face[i];for(let i=0;i<pb.length;i++)A.pb[i]+=m*pb[i]}
 /* average, peak and ± (95%, from 8 consecutive blocks) of a recorded load */
 function stat(a){const w=A.w,N=a.length;if(N<16)return null;let s=0,W=0,pk=0;const B=8,bs=Array(B).fill(0),bw=Array(B).fill(0);let c=0;
   for(let i=0;i<N;i++){const b=Math.min(B-1,(c/A.n*B)|0);c+=w[i];bs[b]+=a[i]*w[i];bw[b]+=w[i];s+=a[i]*w[i];W+=w[i]}const av=s/W;for(const v of a)if(Math.abs(v)>Math.abs(pk))pk=v;
@@ -542,7 +551,7 @@ let cF=$('fld').getContext('2d'),cU=ui.getContext('2d'),W=1,H=1,D=1,S=10,ox=0,oy
 const X=x=>ox+x*S,Z=z=>oy-z*S,ix=p=>(p-ox)/S,iz=p=>(oy-p)/S;
 function size(){const b=wrap.getBoundingClientRect(),first=W==1;D=Math.min(2,devicePixelRatio||1);const cx=ix(W/2),cz=iz(H/2);W=b.width;H=b.height;for(const c of[$('fld'),$('par'),ui]){c.width=W*D;c.height=H*D}
   for(const c of[cF,cP,cU])c.setTransform(D,0,0,D,0,0);if(first)fit();else{ox=W/2-cx*S;oy=H/2+cz*S}dirty=true}
-function fit(){const b=bounds(every().map(T)),h=plan()?Math.max(G.R,(b.y1-b.y0)*(many()?.75:0)):G.R,w=G.W,n=W<600?4.2:9,fx=W*(W<600?.6:.36);
+function fit(){const b=bounds(every().map(T)),h=plan()?Math.max(G.R,(b.y1-b.y0)*(many()?.75:0)):G.R,w=G.W,n=W<600?4.2:9,fx=W*(W<600?.6:.39);
   if(plan()){S=Math.max(H/(9*h),Math.min(H/(4.6*h),W/(n*h+w)));oy=H/2+(b.y0+b.y1)/2*S}
   else{const g=Math.max(84,H*.09);S=Math.min((H-g)/(7*h),W/(n*h+w))*1.02;S=Math.max(S,Math.min((H-g)/(4.2*h),W/(n*h+w)));oy=H-g}
   if(quiet){S=plan()?Math.min(H/(3*h),W/(5.5*h+w)):Math.min((H-60)/(3.2*h),W/(5.5*h+w));oy=plan()?H/2+(b.y0+b.y1)/2*S:H-50;ox=W*.42-(b.x0+b.x1)/2*S;return}ox=fx-(b.x0+b.x1)/2*S;clearP()}
@@ -603,11 +612,12 @@ function drawUI(){const c=cU,ink=css('--ink'),mem=css('--mem'),n2=css('--neon2')
   const sel=G.g.b,b=bounds(every().map(T)),grp=many();let mids=[];
   V().b.forEach((o,k)=>{const px=o.p.map(T).map(p=>[X(p[0]),Z(p[1])]),me=k==V().k;c.beginPath();px.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fillStyle=pan;c.fill();if(grp&&me){c.save();c.globalAlpha=.16;c.fillStyle=n2;c.fill();c.restore()}
     c.strokeStyle=grp&&me?n2:mem;c.lineWidth=2.5;c.lineJoin='round';c.stroke();if(grp){const g=me?sel:geo(k).b;c.font='800 14px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillStyle=me?ink:css('--mut');c.fillText(letter(k),X((g.x0+g.x1)/2),Z((g.y0+g.y1)/2))}});
+  drawPD(c);
   G.L.w.forEach((w,i)=>{if(w.k!=V().k)return;const a=[X(G.x0+w.a[0]*G.dx),Z(G.y0+w.a[1]*G.dx)],e=[X(G.x0+w.b[0]*G.dx),Z(G.y0+w.b[1]*G.dx)];mids.push({x:(a[0]+e[0])/2,y:(a[1]+e[1])/2,l:w.l*G.dx*S,n:[w.n[0],-w.n[1]],m:w.l*G.dx,j:w.j,on:G.L.used[i]})});
   if($('oL').checked)mids.forEach(m=>{if(!m.on||m.l<(cur().o?18:30))return;c.font='600 11px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillStyle=css('--mut');c.fillText(m.j+1,m.x-m.n[0]*15,m.y-m.n[1]*15)});
-  if($('oD').checked){const w=(sel.x1-sel.x0).toFixed(1)+' m',hh=(sel.y1-sel.y0).toFixed(1)+' m';if(plan()&&!cur().o)mids.forEach(m=>{if(m.l>34)text(c,m.m.toFixed(1)+' m',m.x+m.n[0]*22,m.y+m.n[1]*16,m.n[0]>.5?'left':m.n[0]<-.5?'right':'center')});
-    else if(plan())text(c,hh==w?'⌀ '+w:w+' × '+hh,X((sel.x0+sel.x1)/2),Z(sel.y0)+16,'center');
-    else{text(c,w,X((sel.x0+sel.x1)/2),gy+20,'center');const y=Z(sel.y1),t=sel.y1.toFixed(1)+' m';W<600||grp?text(c,t,X((sel.x0+sel.x1)/2),y-20,'center'):text(c,t,X(sel.x0)-12,y+(gy-y)*.25,'right')}}
+  if($('oD').checked){const w=(sel.x1-sel.x0).toFixed(1)+' m',hh=(sel.y1-sel.y0).toFixed(1)+' m';if(plan()&&!cur().o&&!pdOn())mids.forEach(m=>{if(m.l>34)text(c,m.m.toFixed(1)+' m',m.x+m.n[0]*22,m.y+m.n[1]*16,m.n[0]>.5?'left':m.n[0]<-.5?'right':'center')});
+    else if(plan())text(c,cur().o&&hh==w?'⌀ '+w:w+' × '+hh,X((sel.x0+sel.x1)/2),Z(Math.min(sel.y0,pdB?.y0??1e9))+(pdB?32:16),'center');
+    else{text(c,w,X((sel.x0+sel.x1)/2),gy+20,'center');const y=Z(sel.y1),t=sel.y1.toFixed(1)+' m';W<600||grp?text(c,t,X((sel.x0+sel.x1)/2),Math.min(y,Z(pdB?.y1??-1e9))-(pdB?26:20),'center'):text(c,t,X(Math.min(sel.x0,pdB?.x0??1e9))-12,y+(gy-y)*(pdB?.8:.25),'right')}}
   if(plan()&&tool=='V'){c.strokeStyle=n2;c.globalAlpha=.45;c.lineWidth=1;c.setLineDash([4,5]);c.beginPath();c.arc(X(0),Z(0),ring()*S,0,7);c.stroke();c.setLineDash([]);c.globalAlpha=1}
   if(tool=='V')handles().forEach(h=>{const id=h.k+(h.i??''),on=hot==id||drag?.id==id,x=X(h.p[0]),y=Z(h.p[1]);if(h.k=='e'&&!on){c.beginPath();c.arc(x,y,4,0,7);c.fillStyle=pan;c.fill();c.strokeStyle=n2;c.lineWidth=1.5;c.stroke()}else dot(c,x,y,on);if(h.k=='t')text(c,'Turn '+V().turn+'°',x+13,y)});
   if($('oA').checked&&A.n)V().b.forEach((_,i)=>{const l=loads(i),g=geo(i),z=qref(g.h)*g.h/(qref(G.R)*G.R);if(l){const k=46*z,fx=l[0].c*k,fy=l[1].c*k*(plan()?1:g.w/g.h),x=X((g.b.x0+g.b.x1)/2),y=Z((g.b.y0+g.b.y1)/2),n=Math.hypot(fx,fy);if(n>4){arrow(c,x,y,x+fx,y-fy,css('--panel'),7,17);arrow(c,x,y,x+fx,y-fy,n3,3,13);text(c,fmt(n/k*qref(g.h)*g.h/1e3)+' kN/m',x+fx+(fx<0?-8:8),y-fy-10,fx<0?'right':'left')}}});
@@ -618,11 +628,12 @@ function drawUI(){const c=cU,ink=css('--ink'),mem=css('--mem'),n2=css('--neon2')
   drawAnn(c);
   if(draft){const p=draft.box?(draft.round?roundOf(draft.a,draft.b)?.p||[draft.a,draft.b]:[[draft.a[0],draft.a[1]],[draft.b[0],draft.a[1]],[draft.b[0],draft.b[1]],[draft.a[0],draft.b[1]]]):draft.pts.concat(mouse?[snap(mouse)]:[]);c.beginPath();p.forEach((q,i)=>i?c.lineTo(X(q[0]),Z(q[1])):c.moveTo(X(q[0]),Z(q[1])));if(draft.box)c.closePath();c.strokeStyle=n3;c.lineWidth=2;c.setLineDash([6,4]);c.stroke();c.setLineDash([]);
     if(draft.box){const b=bounds(p);text(c,(b.x1-b.x0).toFixed(1)+' × '+(b.y1-b.y0).toFixed(1)+' m',X(b.x1)+10,Z(b.y1))}else draft.pts.forEach((q,i)=>dot(c,X(q[0]),Z(q[1]),i==0&&draft.pts.length>2))}
+  drawPDKey(c);
   const L=nice(90/S),x1=W-18,yy=H-12;c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.moveTo(x1-L*S,yy-4);c.lineTo(x1-L*S,yy);c.lineTo(x1,yy);c.lineTo(x1,yy-4);c.stroke();text(c,L+' m',x1-L*S-8,yy-3,'right')}
 const sgn=(v,d)=>{const s=Math.abs(v).toFixed(d);return(+s==0?'':v<0?'−':'+')+s},fmt=v=>{const a=Math.abs(v);return(v<0&&+a.toPrecision(3)?'−':'')+(a>=100?a.toFixed(0):a>=10?a.toFixed(1):a.toFixed(2))};
 /* speed, multiple of the undisturbed wind and pressure at a point; null inside the building or outside the tunnel */
 function read(p){const v=field();if(!v)return null;const x=(p[0]-G.x0)/G.dx,y=(p[1]-G.y0)/G.dx;if(x<0||y<0||x>=G.nx||y>=G.ny||sim.c.solid[(y|0)*G.nx+(x|0)])return null;const a=at(v,x-.5,y-.5),s=Math.hypot(a[0],a[1])*toMS();return{s,k:s/free(p[1]),p:(a[2]-1)*toPa(),back:a[0]<-.002}}
-function chip(){const c=$('chip'),p=mouse&&!drag&&!draft&&[ix(mouse[0]),iz(mouse[1])],r=p&&read(p);if(!r){c.hidden=true;return}
+function chip(){const c=$('chip'),hit=mouse&&!drag&&!draft&&tool=='V'&&pdHit(mouse);if(hit){c.innerHTML=hit;c.hidden=false;c.style.left=clamp(mouse[0]+16,4,Math.max(4,W-c.offsetWidth-6))+'px';c.style.top=clamp(mouse[1]+18,4,H-34)+'px';return}const p=mouse&&!drag&&!draft&&[ix(mouse[0]),iz(mouse[1])],r=p&&read(p);if(!r){c.hidden=true;return}
   c.innerHTML='<b>'+r.s.toFixed(1)+' m/s</b>'+(r.back?' reversed':'')+' · '+r.k.toFixed(2)+'× the free wind · '+sgn(r.p,0)+' Pa'+(plan()?'':' · '+p[1].toFixed(1)+' m up')+(M.avg&&mean?' · average':'');c.hidden=false;
   c.style.left=clamp(mouse[0]+16,4,Math.max(4,W-c.offsetWidth-6))+'px';c.style.top=clamp(mouse[1]+18,4,H-34)+'px'}
 
@@ -665,10 +676,60 @@ function table(){if(!$('loads').open)return;const l=A.n?loads():null,q=qref()/1e
 $('bBase').onclick=()=>{const l=A.n&&loads();if(!l||done()<1){toast('Wait until “Averages” in the Info panel says Ready, then set the baseline.');return}const q=qref()/1e3;M.base[M.view]={text:describe(),ql:M.ql,rows:l.map(o=>({c:o.c,pm:o.pm,f:q*o.size}))};info();toast('Baseline set. Change anything and compare.')};
 $('bClr').onclick=()=>{delete M.base[M.view];info()};$('loads').ontoggle=()=>info();
 
+/* ---------- pressure diagrams: the pressure along every face, drawn to scale at right angles to it ----------
+   A run is one flat face, or several short faces that turn gently into each other (a curved wall). Each run is divided into bins about
+   one cell long (two on slopes and curves). The pressure is that of the air in the cells against the wall. Each
+   link from such a cell into the wall counts towards the two nearest bins, by how squarely it meets the wall. */
+function pressRuns(){const runs=[];let n=0;V().b.forEach((o,k)=>{const p=cells(o.p),s=Math.sign(area(p)),m=p.length,F=p.map((a,i)=>{const b=p[(i+1)%m],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1e-9;return{i,a,b,l,n:[s*(b[1]-a[1])/l,-s*(b[0]-a[0])/l],base:!plan()&&isBase(o.p[i],o.p[(i+1)%m])}});
+    const join=(f,g)=>!f.base&&!g.base&&f.n[0]*g.n[0]+f.n[1]*g.n[1]>.77&&(o.o||Math.min(f.l,g.l)<4);let st=F.findIndex((f,i)=>!join(F[(i+m-1)%m],f));const closed=st<0;if(closed)st=0;let cur=null;
+    for(let q=0;q<m;q++){const f=F[(st+q)%m];if(f.base){cur=null;continue}if(!cur||!(closed||join(cur.f.at(-1),f)))runs.push(cur={k,closed,f:[]});cur.f.push(f)}});
+  for(const r of runs){r.L=0;for(const f of r.f){f.s=r.L;r.L+=f.l}const one=r.f.length==1,flat=one&&Math.max(...r.f[0].n.map(Math.abs))>.999;r.N=clamp(Math.round(r.L/(flat?1:2)),r.closed?8:1,96);r.o=n;n+=r.N;r.b=Array.from({length:r.N},(_,j)=>runAt(r,(j+.5)/r.N*r.L));
+    const a=r.f[0].i+1,z=r.f.at(-1).i+1;r.name=one?'Face '+a:r.closed?'All round':V().b[r.k].o?'Curved wall':'Faces '+a+' to '+z}
+  return{runs,n}}
+/* point and outward normal at distance s along a run; the normal turns smoothly from face to face */
+function runAt(r,s){const F=r.f,i=Math.max(0,F.findLastIndex(f=>f.s<=s+1e-9)),f=F[i],t=(s-f.s)/f.l,g=t<.5?F[i-1]||(r.closed?F.at(-1):null):F[i+1]||(r.closed?F[0]:null);let n=f.n;if(g){const w=Math.abs(t-.5);n=[f.n[0]*(1-w)+g.n[0]*w,f.n[1]*(1-w)+g.n[1]*w];const l=Math.hypot(...n)||1;n=[n[0]/l,n[1]/l]}return{x:G.x0+(f.a[0]+(f.b[0]-f.a[0])*t)*G.dx,y:G.y0+(f.a[1]+(f.b[1]-f.a[1])*t)*G.dx,n}}
+function pressBins(){const P=G.P=pressRuns(),I=G.L.info,m=I.length/6;P.to=new Int32Array(2*m).fill(-1);P.w=new Float32Array(2*m);P.cov=new Float64Array(P.n);P.live=null;
+  for(let j=0;j<m;j++){const o=6*j,ex=I[o],ey=I[o+1],X=I[o+3],Y=I[o+4],k=G.L.w[I[o+5]].k,e=Math.hypot(ex,ey);let best=null,d0=1e9;
+    for(const r of P.runs)if(r.k==k)for(const f of r.f){const t=clamp(((X-f.a[0])*(f.b[0]-f.a[0])+(Y-f.a[1])*(f.b[1]-f.a[1]))/(f.l*f.l),0,1),d=Math.hypot(X-f.a[0]-t*(f.b[0]-f.a[0]),Y-f.a[1]-t*(f.b[1]-f.a[1]))+.9*(1+(ex*f.n[0]+ey*f.n[1])/e);if(d<d0){d0=d;best=[r,f]}}
+    if(!best)continue;const[r,f]=best,t0=((X-.5*ex-f.a[0])*(f.b[0]-f.a[0])+(Y-.5*ey-f.a[1])*(f.b[1]-f.a[1]))/(f.l*f.l);if(!r.closed&&(f==r.f[0]&&t0*f.l<-.3||f==r.f.at(-1)&&(t0-1)*f.l>.3))continue;   // a cell round the corner says nothing about this face
+    const t=clamp(t0,0,1),s=f.s+t*f.l,n=runAt(r,s).n,c=-(ex*n[0]+ey*n[1]);if(c<=.05)continue;
+    const u=s/r.L*r.N-.5,a=Math.floor(u),h=u-a,at=q=>r.o+(r.closed?(q+r.N)%r.N:clamp(q,0,r.N-1));[[a,1-h],[a+1,h]].forEach(([q,w],z)=>{P.to[2*j+z]=at(q);P.w[2*j+z]=w*c;P.cov[at(q)]+=2*I[o+2]*w*c})}
+  for(const r of P.runs)r.ok=r.b.map((_,j)=>P.cov[r.o+j]>.2*r.L/r.N/3)}
+/* pressure in every bin at one moment, as (density - 1) */
+function binsOf(vel){const P=G.P,at=G.L.at,n=G.nx*G.ny,I=G.L.info,b=new Float64Array(P.n);for(let j=0;j<at.length;j++)if(P.to[2*j]>=0){const a=2*I[6*j+2]*(vel[2*n+at[j]%n]-1);for(let z=2*j;z<2*j+2;z++)b[P.to[z]]+=a*P.w[z]}for(let i=0;i<b.length;i++)b[i]=P.cov[i]?b[i]/P.cov[i]:0;return b}
+const pdOn=()=>M.pd.show!='off'&&!quiet,pdScale=()=>M.pd.sc||nice(qref(G.R)/(.4*G.R));      // Pa drawn as one metre
+const UNITS={Pa:['Pa',v=>sgn(v,0)],kPa:['kN/m²',v=>sgn(v/1e3,2)],cp:['coefficient',(v,k)=>sgn(v/qref(geo(k).h),2)]};
+/* the runs with their pressures in Pa. Flat faces are carried on to their corners */
+function pdRuns(show=M.pd.show,all=M.pd.all){const P=G?.P,v=show=='live'?P?.live:A.n?A.pb:null;if(!v)return[];const c=toPa()/(show=='live'?1:A.n);return P.runs.filter(r=>all||r.k==V().k).flatMap(r=>{const q=r.b.map((b,j)=>({...b,s:(j+.5)/r.N*r.L*G.dx,p:v[r.o+j]*c,ok:r.ok[j]})).filter(b=>b.ok);if(!q.length)return[];
+    const av=q.reduce((t,b)=>t+b.p,0)/q.length,l=q.map(b=>b);if(r.closed)l.push(q[0]);else{l.unshift({...q[0],...runAt(r,0),s:0});l.push({...q.at(-1),...runAt(r,r.L-1e-6),s:r.L*G.dx})}return[{r,q,l,av,hi:q.reduce((a,b)=>b.p>a.p?b:a),lo:q.reduce((a,b)=>b.p<a.p?b:a)}]})}
+/* closed outlines, one for each stretch of push or pull: {push, base points, tip points} in metres */
+function pdShapes(l,sc){const o=[];let cur=null;const add=q=>{const h=Math.abs(q.p)/sc;cur.a.push([q.x,q.y]);cur.t.push([q.x+q.n[0]*h,q.y+q.n[1]*h])};l.forEach((q,i)=>{const push=q.p>=0;if(cur&&cur.push!=push){const a=l[i-1],f=a.p/(a.p-q.p),z={x:a.x+(q.x-a.x)*f,y:a.y+(q.y-a.y)*f,n:q.n,p:0};add(z);o.push(cur={push,a:[],t:[]});add(z)}else if(!cur)o.push(cur={push,a:[],t:[]});add(q)});return o}
+/* points at even spacing (metres) along a run, for the arrows */
+function pdTicks(l,gap){let L=0;const d=l.map((q,i)=>i?L+=Math.hypot(q.x-l[i-1].x,q.y-l[i-1].y):0),n=Math.max(1,Math.round(L/gap)),o=[];for(let j=0;j<n;j++){const s=(j+.5)/n*L,i=Math.max(1,d.findIndex(v=>v>=s)),a=l[i-1],b=l[i],f=(s-d[i-1])/(d[i]-d[i-1]||1);o.push({x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,n:[a.n[0]+(b.n[0]-a.n[0])*f,a.n[1]+(b.n[1]-a.n[1])*f],p:a.p+(b.p-a.p)*f})}return o}
+/* values worth writing on a run: the strongest push and the strongest pull */
+const pdMarks=(R,q=qref(G.R))=>{const main=Math.abs(R.hi.p)>Math.abs(R.lo.p)?R.hi:R.lo,share=m=>R.q.filter(b=>b.p*m.p>0).length/R.q.length;return[R.hi,R.lo].filter((m,i,a)=>a.indexOf(m)==i&&Math.abs(m.p)>.1*q&&(i?m.p<0:m.p>0||m==main)&&(m==main||share(m)>.12))};
+let pdB=null;                                                                 // reach of the selected building's diagrams, for placing its dimensions
+function drawPD(c){pdB=null;if(!pdOn())return;const sc=pdScale(),n2=css('--neon2'),n3=css('--neon3'),pan=css('--panel'),runs=pdRuns(),XY=q=>[X(q[0]),Z(q[1])],lab=[];c.save();c.lineJoin='round';{const t=runs.filter(R=>R.r.k==V().k).flatMap(R=>pdShapes(R.l,sc).flatMap(z=>z.t));if(t.length)pdB=bounds(t)}
+  for(const R of runs){for(const s of pdShapes(R.l,sc)){const col=s.push?n3:n2,path=()=>{c.beginPath();s.t.forEach((q,i)=>i?c.lineTo(...XY(q)):c.moveTo(...XY(q)));[...s.a].reverse().forEach(q=>c.lineTo(...XY(q)));c.closePath()};path();c.globalAlpha=.6;c.fillStyle=pan;c.fill();c.globalAlpha=.3;c.fillStyle=col;c.fill();c.globalAlpha=1;c.beginPath();s.t.forEach((q,i)=>i?c.lineTo(...XY(q)):c.moveTo(...XY(q)));c.strokeStyle=col;c.lineWidth=2;c.stroke()}
+    for(const q of pdTicks(R.l,15/S)){const h=Math.abs(q.p)/sc*S;if(h<9)continue;const a=[X(q.x),Z(q.y)],b=[a[0]+q.n[0]*h,a[1]-q.n[1]*h];q.p>0?arrow(c,...b,...a,n3,1.2,6):arrow(c,...a,...b,n2,1.2,6)}
+    if(R.r.L*G.dx*S>24)for(const m of pdMarks(R))lab.push([m,R.r.k])}
+  const f=UNITS[M.pd.unit][1];for(const[m,k]of lab){const h=Math.abs(m.p)/sc*S+9;text(c,f(m.p,k),X(m.x)+m.n[0]*h,Z(m.y)-m.n[1]*h-(Math.abs(m.n[1])>.5?m.n[1]*4:0),m.n[0]>.5?'left':m.n[0]<-.5?'right':'center')}
+  c.restore()}
+/* the length that stands for a round number of pascals, above the metre scale */
+function drawPDKey(c){if(!pdOn())return;const sc=pdScale(),pa=nice(70*sc/S),w=pa/sc*S,x=W-18,y=H-34,ink=css('--ink');c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.moveTo(x-w,y-4);c.lineTo(x-w,y+4);c.moveTo(x-w,y);c.lineTo(x,y);c.moveTo(x,y-4);c.lineTo(x,y+4);c.stroke();text(c,pa+' Pa',x-w-8,y,'right');}
+/* the reading under the pointer, when it is on a diagram */
+function pdHit(p){if(!pdOn())return'';const sc=pdScale();let best=null,d0=1e9;for(const R of pdRuns())for(const q of R.q){const dx=p[0]-X(q.x),dy=Z(q.y)-p[1],t=dx*q.n[0]+dy*q.n[1],u=Math.abs(-dx*q.n[1]+dy*q.n[0]);if(t>-5&&t<Math.max(8,Math.abs(q.p)/sc*S+3)&&u<Math.max(3,R.r.L/R.r.N*G.dx*S*.75)&&u+Math.max(0,-t)<d0){d0=u;best=[R,q]}}
+  if(!best)return'';const[R,q]=best;return`<b>${sgn(q.p,0)} Pa</b> ${q.p<0?'pull':'push'} · coefficient ${UNITS.cp[1](q.p,R.r.k)} · ${many()?letter(R.r.k)+', ':''}${R.r.name.toLowerCase()}, ${plan()?q.s.toFixed(1)+' m along':q.y.toFixed(1)+' m up'}`}
+function pdFields(){$('pdS').value=M.pd.show;$('pdW').value=+M.pd.all;$('pdU').value=M.pd.unit;if(G)$('pdC').value=+pdScale().toPrecision(3);$('pdA').classList.toggle('on',!M.pd.sc);$('pdA').setAttribute('aria-pressed',!M.pd.sc);$('pdBox').hidden=M.pd.show=='off';$('pdWl').hidden=!many();$('lgp').hidden=M.pd.show=='off';$('lgp').textContent='Faces ('+(M.pd.show=='live'?'live':'average')+'): pink pushes, cyan pulls'}
+const pdSet=(k,v)=>{M.pd[k]=v;pdFields();dirty=true;commit()};
+$('pdS').onchange=e=>pdSet('show',e.target.value);$('pdW').onchange=e=>pdSet('all',e.target.value=='1');$('pdU').onchange=e=>pdSet('unit',e.target.value);$('pdC').onchange=e=>{const v=+e.target.value;pdSet('sc',v>0?clamp(v,.01,1e5):0)};$('pdA').onclick=()=>pdSet('sc',M.pd.sc?0:pdScale());
+$('pdB').onclick=()=>pdSet('sc',+(pdScale()/1.25).toPrecision(3));$('pdM').onclick=()=>pdSet('sc',+(pdScale()*1.25).toPrecision(3));
+$('pdX').onclick=async()=>{const R=pdRuns(M.pd.show=='live'?'live':'avg',true);if(!R.length){toast('Wait until the flow has settled, then export.');return}const t=['"Building","Face","Distance along face (m)","Along wind (m)","'+(plan()?'Across wind':'Height')+' (m)","Pressure (Pa)","Coefficient"',...R.flatMap(r=>r.q.map(q=>[letter(r.r.k),'"'+r.r.name+'"',q.s.toFixed(3),q.x.toFixed(3),q.y.toFixed(3),q.p.toFixed(2),(q.p/qref(geo(r.r.k).h)).toFixed(4)].join(',')))].join('\r\n');if(!await saveFile('face-pressures.csv',new Blob([t],{type:'text/csv'})))copyBox('Export the face pressures',t)};
+
 /* ---------- editing ---------- */
 function fields(){const b=bounds(cur().p);for(const[i,v]of[['bh',b.y1-(plan()?b.y0:0)],['bw',b.x1-b.x0],['ws',M.U],['wr',M.U],['tn',V().turn],['tr',V().turn],['lv',M.lvl],['fn',M.fn||+natural().toFixed(2)]])$(i).value=+v.toFixed(2);
   $('ql').value=M.ql;$('spd').value=M.spd;$('z0').value=M.z0;$('map').value=M.map;$('sd').value=V().turn?180:0;$('avg').value=+M.avg;document.body.dataset.view=M.view;$('hl').textContent=plan()?'Size across':'Height';$('wl').textContent=plan()?'Size along':'Width';
-  for(const[i,v]of[['vS','S'],['vP','P']]){$(i).classList.toggle('on',M.view==v);$(i).setAttribute('aria-pressed',M.view==v)}for(const k of TOOLK){$('t'+k).classList.toggle('on',tool==k);$('t'+k).setAttribute('aria-pressed',tool==k)}$('bl').textContent=many()?'Building '+letter(V().k)+' of '+V().b.length:'Building';$('bDel').disabled=!many();legend();dirty=true}
+  for(const[i,v]of[['vS','S'],['vP','P']]){$(i).classList.toggle('on',M.view==v);$(i).setAttribute('aria-pressed',M.view==v)}for(const k of TOOLK){$('t'+k).classList.toggle('on',tool==k);$('t'+k).setAttribute('aria-pressed',tool==k)}$('bl').textContent=many()?'Building '+letter(V().k)+' of '+V().b.length:'Building';$('bDel').disabled=!many();legend();pdFields();dirty=true}
 /* keeps the size within what the grid can show, and keeps the building centred on its turning point */
 function limits(){const v=V(),b=bounds(cur().p),w=b.x1-b.x0,h=b.y1-(plan()?b.y0:0),h1=clamp(h,3,150),w1=clamp(w,plan()?.1*h1:Math.max(.5,.15*h1),plan()?150:6*h1);if(h1!=h||w1!=w)scale(w1/w,h1/h);
   const c=bounds(every()),o=[(c.x0+c.x1)/2,plan()?(c.y0+c.y1)/2:0],d=T(o);if(!o[0]&&!o[1])return;v.b=v.b.map(q=>({...q,p:q.p.map(p=>[p[0]-o[0],p[1]-o[1]])}));ox+=d[0]*S;oy-=d[1]*S;M.probes[M.view]=M.probes[M.view].map(p=>[p[0]-d[0],p[1]-d[1]]);M.ann[M.view]=M.ann[M.view].map(a=>({...a,x1:a.x1-d[0],x2:a.x2-d[0],y1:a.y1-d[1],y2:a.y2-d[1]}))}
@@ -718,7 +779,7 @@ const undo=d=>{const n=hi+d;if(n<0||n>=hist.length||sw?.on)return;hi=n;restore(h
 $('undo').onclick=()=>undo(-1);$('redo').onclick=()=>undo(1);
 
 /* ---------- save and open ---------- */
-const file=()=>({app:'Wind Pusher',version:2,model:Object.fromEntries([...KEEP,'ec','fn'].map(k=>[k,M[k]]))});
+const file=()=>({app:'Wind Pusher',version:2,model:Object.fromEntries([...KEEP,'ec','fn','pd'].map(k=>[k,M[k]]))});
 /* reads a saved case, keeping only values that make sense */
 function readCase(d){const m=d?.model;if(d?.app!='Wind Pusher'||!m)throw Error('This is not a Wind Pusher file.');const num=(v,a,b,q)=>Number.isFinite(+v)?clamp(+v,a,b):q,o={};
   const P=p=>Array.isArray(p)&&p.length>=3&&p.length<=60&&p.every(q=>Array.isArray(q)&&q.length==2&&q.every(Number.isFinite));
@@ -727,6 +788,7 @@ function readCase(d){const m=d?.model;if(d?.app!='Wind Pusher'||!m)throw Error('
   o.view=m.view=='P'?'P':'S';o.len=num(m.len,3,500,30);o.U=num(m.U,1,40,10);o.z0=TERRAIN.some(t=>t[0]==m.z0)?m.z0:.05;o.lvl=num(m.lvl,2,150,10);o.fn=num(m.fn,0,20,0);
   o.probes={S:[],P:[]};for(const v of'SP')if(Array.isArray(m.probes?.[v]))o.probes[v]=m.probes[v].filter(q=>Array.isArray(q)&&q.length==2&&q.every(Number.isFinite)).slice(0,8);
   o.ann={S:[],P:[]};for(const v of'SP')if(Array.isArray(m.ann?.[v]))o.ann[v]=m.ann[v].map(readAnn).filter(Boolean).slice(0,200);
+  const d0=m.pd||{};o.pd={show:['off','avg','live'].includes(d0.show)?d0.show:'avg',all:d0.all!==false,unit:UNITS[d0.unit]?d0.unit:'Pa',sc:num(d0.sc,0,1e5,0)};
   const e=m.ec||{},b=M.ec;o.ec={vmap:num(e.vmap,10,45,b.vmap),alt:num(e.alt,0,1500,b.alt),dir:Math.round(num(e.dir,-1,11,-1)),shore:num(e.shore,.1,500,b.shore),town:!!e.town,into:num(e.into,0,100,b.into),hdis:num(e.hdis,0,50,0),damp:[0,.05,.08].includes(e.damp)?e.damp:0,qp:num(e.qp,0,5000,0),set:!!e.set};return o}
 function openCase(t){try{const o=readCase(JSON.parse(t));Object.assign(M,o);presets();shape(true);$('dlg').close();toast('Case opened.')}catch(e){toast(e instanceof SyntaxError?'That is not a Wind Pusher file.':e.message)}}
 let dl=null;(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}})();
@@ -863,14 +925,18 @@ function picture(map,avg,w,h,mono){const R=document.documentElement,t=R.dataset.
 
 /* ---- figures: {h, draw(page, top)} ---- */
 const rpCol=o=>o.mono?{a:'#000000',b:'#555555',m:'#222222',f:'#e8e8e8'}:{a:'#c026d3',b:'#0891b2',m:'#2a1b52',f:'#efe7fb'};
-function rpGeom(o,hM,kind){const G0=RPG,C=rpCol(o),b=bounds(every().map(T)),y0=plan()?b.y0:0,pad={l:26,r:22,t:kind=='load'?14:9,b:11},s=Math.min((G0.MW-pad.l-pad.r)/(b.x1-b.x0),(hM-pad.t-pad.b)/(b.y1-y0)),h=Math.max(38,(b.y1-y0)*s+pad.t+pad.b);
+function rpGeom(o,hM,kind){const G0=RPG,C=rpCol(o),PR=kind=='press'?pdRuns('avg',true):[],sc=pdScale(),b=bounds(every().map(T).concat(PR.flatMap(R=>pdShapes(R.l,sc).flatMap(z=>z.t)))),y0=plan()?b.y0:0,pad={l:26,r:22,t:kind=='load'?14:9,b:11},s=Math.min((G0.MW-pad.l-pad.r)/(b.x1-b.x0),(hM-pad.t-pad.b)/(b.y1-y0)),h=Math.max(38,(b.y1-y0)*s+pad.t+pad.b);
   return{h,draw(pg,y){const cx=G0.MX+pad.l+(G0.MW-pad.l-pad.r)/2,by=y+h-pad.b,P=q=>[cx+(q[0]-(b.x0+b.x1)/2)*s,by-(q[1]-y0)*s],xs=G0.MX;
     if(!plan()){rpL(pg,xs,by,xs+G0.MW,by,.35,C.m);for(let x=xs+2;x<xs+G0.MW;x+=3)rpL(pg,x,by,x-1.6,by+1.6,.1,'#777777')}
     const top=P([0,b.y1])[1];for(let i=0;i<4;i++){const yy=by-(i+.6)/4*Math.max(14,by-top),l=plan()?11:11*Math.min(1,law((by-yy)/s)/law(Math.max(14,by-top)/s));rpArrow(pg,xs+1,yy,xs+1+l,yy,C.b,.25,1.6)}rpT(pg,xs+1,by-Math.max(14,by-top)-1.5,'Wind',6.2,{c:C.b,f:'B'});
     V().b.forEach((q,k)=>{const g=geo(k),pts=q.p.map(p=>P(T(p)));rpP(pg,pts,{cl:1,fill:C.f,st:C.m,w:.35});const m=P([(g.b.x0+g.b.x1)/2,(g.b.y0+g.b.y1)/2]);if(kind=='load'&&A.n){const l=loads(k),Q=qref(g.h)/1e3;if(l){const u=l[0].c*Q*l[0].size,v=l[1].c*Q*l[1].size,big=o.big||1,z=15/big,x1=m[0]+u*z,y1=m[1]-v*z;rpArrow(pg,m[0],m[1],x1,y1,C.a,.6,2.8);rpT(pg,x1+(u<0?-1.5:1.5),y1-1.2,(many()?letter(k)+': ':'')+rpF(Math.hypot(u,v),o.dp)+' kN/m',6.6,{f:'B',c:C.a,a:u<0?'r':'l'})}}
       else if(many())rpT(pg,m[0],m[1]+1.2,letter(k),9,{f:'B',a:'c'});
-      if(kind!='load'){const a=P([g.b.x0,g.b.y0]),e=P([g.b.x1,g.b.y1]);rpT(pg,(a[0]+e[0])/2,(plan()?a[1]:by)+(plan()?3.4:4.2),(g.b.x1-g.b.x0).toFixed(1),6.4,{a:'c'});rpT(pg,e[0]+1.4,(e[1]+(plan()?a[1]:by))/2+1,(plan()?g.h:g.b.y1).toFixed(1),6.4)}});
-    if(kind!='load')G.L.w.forEach((w,i)=>{if(!G.L.used[i]||many()&&w.k!=V().k||w.l*G.dx*s<4)return;const p=P([G.x0+(w.a[0]+w.b[0])/2*G.dx,G.y0+(w.a[1]+w.b[1])/2*G.dx]);rpT(pg,p[0]-w.n[0]*2.4,p[1]+w.n[1]*2.4+.8,w.j+1,5.6,{a:'c',c:'#666666'})})}}}
+      if(kind=='geom'){const a=P([g.b.x0,g.b.y0]),e=P([g.b.x1,g.b.y1]);rpT(pg,(a[0]+e[0])/2,(plan()?a[1]:by)+(plan()?3.4:4.2),(g.b.x1-g.b.x0).toFixed(1),6.4,{a:'c'});rpT(pg,e[0]+1.4,(e[1]+(plan()?a[1]:by))/2+1,(plan()?g.h:g.b.y1).toFixed(1),6.4)}});
+    for(const R of PR){for(const z of pdShapes(R.l,sc))rpP(pg,[...z.t,...[...z.a].reverse()].map(P),{cl:1,fill:o.mono?z.push?'#d9d9d9':'#ffffff':z.push?'#fbe3f8':'#def3f8',st:z.push?C.a:C.b,w:.3});
+      for(const q of pdTicks(R.l,2.6/s)){const h=Math.abs(q.p)/sc;if(h*s<1.8)continue;const a=P([q.x,q.y]),e=P([q.x+q.n[0]*h,q.y+q.n[1]*h]);q.p>0?rpArrow(pg,...e,...a,C.a,.15,1.3):rpArrow(pg,...a,...e,C.b,.15,1.3)}}
+    for(const R of PR)if(R.r.L*G.dx*s>5)for(const m of pdMarks(R)){const e=P([m.x+m.n[0]*Math.abs(m.p)/sc,m.y+m.n[1]*Math.abs(m.p)/sc]);rpT(pg,e[0]+m.n[0]*1.2,e[1]-m.n[1]*(m.n[1]<0?3:1.4)+(Math.abs(m.n[1])<.5?.8:0),UNITS[M.pd.unit][1](m.p,R.r.k),6.2,{f:'B',a:m.n[0]>.5?'l':m.n[0]<-.5?'r':'c'})}
+    if(kind=='press'){V().b.forEach((q,k)=>rpP(pg,q.p.map(p=>P(T(p))),{cl:1,st:C.m,w:.35}));const pa=nice(14*sc/s),w=pa/sc*s,x=xs+G0.MW,yy=y+2.5;rpL(pg,x-w,yy,x,yy,.35);rpL(pg,x-w,yy-1,x-w,yy+1,.35);rpL(pg,x,yy-1,x,yy+1,.35);rpT(pg,x-w-1.5,yy+.8,pa+' Pa',6.2,{a:'r'})}
+    if(kind=='geom')G.L.w.forEach((w,i)=>{if(!G.L.used[i]||many()&&w.k!=V().k||w.l*G.dx*s<4)return;const p=P([G.x0+(w.a[0]+w.b[0])/2*G.dx,G.y0+(w.a[1]+w.b[1])/2*G.dx]);rpT(pg,p[0]-w.n[0]*2.4,p[1]+w.n[1]*2.4+.8,w.j+1,5.6,{a:'c',c:'#666666'})})}}}
 function rpPic(o,hM,map){const h=hM-7,p=picture(map,!!(M.avg||done()>=1)&&A.n>0,Math.round(RPG.MW*6.4),Math.round(h*6.4),o.mono),m=map=='speed'?vmax():pmax();
   return{h:hM,draw(pg,y){pg.it.push({t:'i',x:RPG.MX,y,w:RPG.MW,h,...p});rpR(pg,RPG.MX,y,RPG.MW,h,{st:'#777777',w:.15});const l=ramp(false,map,o.mono),x=RPG.MX+44,n=40;for(let i=0;i<n;i++){const j=4*Math.round((i+.5)/n*255),v=[l[j],l[j+1],l[j+2]],g=Math.round(.299*v[0]+.587*v[1]+.114*v[2]),c='#'+(o.mono?[g,g,g]:v).map(q=>q.toString(16).padStart(2,'0')).join('');rpR(pg,x+i,y+h+2,1.05,2.4,{fill:c})}rpT(pg,x-1.5,y+h+4.1,(map=='speed'?'0':'−'+m.toFixed(0)+' (pull)'),6.2,{a:'r'});rpT(pg,x+n+1.5,y+h+4.1,map=='speed'?m.toFixed(0)+' m/s':'+'+m.toFixed(0)+' Pa (push)',6.2)}}}
 /* a line chart. q: pts [[x, y, ±]], xt / yt axis titles, marks [[x, text]], log = logarithmic x, dots, names = x labels, y0 = no y numbers */
@@ -895,6 +961,8 @@ function rpBlocks(o){const B=[],S0=o.sel,dp=o.dp,f=v=>rpF(v,dp),hM=o.size=='s'?5
       Fg(rpGeom(o,hM,'load'),'Average push on '+(many()?'each building':'the building')+', kN/m',me.slice(0,2).map(r=>({l:r.n+(many()?' ('+letter(v.k)+')':''),v:f(r.A)+' '+r.u})));
       Tb('Loads '+per,[...(many()?[['Bldg',12,'l']]:[]),['Load',40,'l'],['Average',20],['±',16],['Peak',20],['Coefficient',22]],L.flatMap((l,k)=>l.map((r,i)=>[...(many()?[i?'':letter(k)]:[]),r.n+' ('+r.u+')',f(r.A),f(r.E),f(r.K),rpF(r.c,2)])),{note:plan()?'Twist is about the centre of each building, clockwise positive.':'Overturning is about the middle of each building at ground level.'})}}
   if(S0.faces){H('Pressure on each face');if(!has)noRes();else{const k=toPa()*3;Tb('Average pressure on the faces'+bn,[['Face',14,'l'],[cur().o?'Angle from the wind':'Length (m)',34],['Pressure (Pa)',26],['Coefficient',24],['Load (kN/m)',26]],facesNow().map(r=>['F'+(r.w.j+1),cur().o?angleOf(r.w).split(' ')[0]:f(r.w.l*G.dx),rpF(r.n/r.w.l*k,0),rpF(r.n/r.w.l/(.5*G.uS**2),2),f(r.n*k*G.dx/1e3)]),{note:'Positive pushes on the face; negative pulls it outwards.'+(cur().o?' Round walls are read in flat strips.':'')})}}
+  if(S0.pdiag){H('Pressure diagrams');if(!has)noRes();else{Pp('Average pressure along every face, drawn to scale at right angles to it. Arrows towards the face push on it; arrows away from it pull. '+(M.pd.unit=='Pa'?'Values are in Pa.':M.pd.unit=='kPa'?'Values are in kN/m².':'Values are pressure coefficients at each building’s own roof height or level.'));Fg(rpGeom(o,hM*1.25,'press'),'Pressure diagrams, 1 m on the drawing = '+(+pdScale().toPrecision(3))+' Pa'+(o.mono?'. Grey pushes, white pulls':''));
+      Tb('Pressure along the faces',[...(many()?[['Bldg',12,'l']]:[]),['Face',30,'l'],['Average (Pa)',24],['Most push (Pa)',28],['Most pull (Pa)',28]],pdRuns('avg',true).map(R=>[...(many()?[letter(R.r.k)]:[]),R.r.name,rpF(R.av,0),R.hi.p>0?rpF(R.hi.p,0):'–',R.lo.p<0?rpF(R.lo.p,0):'–']),{note:'Highest and lowest places on the average pressure, not peaks in time.'})}}
   const b0=M.base[M.view];if(S0.base&&b0){H('Comparison with the baseline');if(!me)noRes();else{Pp('Baseline: '+b0.text+'.'+(b0.ql!=M.ql?' It used a different grid detail, so part of any change is the grid.':''));Tb('This case'+bn+' against the baseline',[['Load',40,'l'],['Baseline',24],['This case',24],['Change',38]],me.map((r,i)=>{const s=b0.rows[i],a=s.c*s.f;return[r.n+' ('+r.u+')',f(a),f(r.A),done()<1?'not ready':Math.abs(r.A-a)<=Math.hypot(s.pm*s.f,r.E)||!a?'no clear difference':rpF(100*(r.A-a)/Math.abs(a),0)+'%']}))}}
   if(S0.push){H('Push over time');const r=rhythm(),n=TR.t.length;if(n<10)noRes();else{const k=toKN(),s=turnover()*dtp(),i0=Math.max(1,TR.t.findIndex(q=>q>Math.max(2,TR.t[n-1]-60))),st=Math.max(1,Math.ceil((n-i0)/500));Pp(pushText(r));Fg(rpChart(o,48,{pts:TR.t.map((q,i)=>[q*s,TR.b[v.k].a[i]*k]).filter((_,i)=>i>=i0&&(i-i0)%st==0),xt:'Time, s',yt:'kN/m'}),'Push across the wind'+bn+', as recorded');
       if(r&&settled()){const z=1/s,m=Math.max(...r.P.map(q=>q[1])),fn=natural(),mk=[];if(regular(r))mk.push([r.f*z,'Shedding']);if(plan()&&fn>r.P[0][0]*z&&fn<r.P[0][0]*z*400)mk.push([fn,'Natural']);Fg(rpChart(o,42,{pts:r.P.map(q=>[q[0]*z,Math.sqrt(q[1]/m)]),log:1,y0:1,xt:'Frequency, Hz',yt:'Strength',marks:mk}),'Strength of each frequency in that push',[...(regular(r)?[{l:'Shedding frequency',v:hzs(r.f*z)+' Hz'},{l:'Strouhal number',v:r.st.toFixed(3)}]:[]),...(plan()?[{l:'Natural frequency'+(M.fn?'':' (46 ÷ height)'),v:hzs(fn)+' Hz'}]:[])])}}}
@@ -930,8 +998,8 @@ function rpMake(st){const was=M.avg;let p;if(A.n&&(was||done()>=1)){M.avg=true;m
   try{p=rpPages({sel:st.sel,mono:st.mono,dp:+st.dp,size:st.size,notes:st.notes})}finally{M.avg=was}p.forEach((q,i)=>rpFrame(q,i,p.length,st));return p}
 
 /* ---- the report window: options on the left, live A4 preview on the right ---- */
-const RPDEF={co:'',co2:'',proj:'',job:'',subj:'Wind flow study',by:'',chk:'',cdate:'',rev:'A',start:1,pre:'',notes:'',mono:false,dp:2,size:'m',sel:{model:1,speed:1,press:1,loads:1,faces:1,base:1,push:1,ec:1,sweep:0,meth:1,notes:1}};
-const RPITEMS=[['model','Building and wind – geometry, buildings, wind and grid'],['speed','Air speed picture and probes'],['press','Air pressure picture'],['loads','Loads – figure and table'],['faces','Pressure on each face'],['base','Comparison with the baseline'],['push','Push over time and shedding frequency'],['ec','Eurocode comparison'],['sweep','Parameter sweep'],['meth','Method and limits'],['notes','Notes (text below)']];
+const RPDEF={co:'',co2:'',proj:'',job:'',subj:'Wind flow study',by:'',chk:'',cdate:'',rev:'A',start:1,pre:'',notes:'',mono:false,dp:2,size:'m',sel:{model:1,speed:1,press:1,loads:1,pdiag:1,faces:1,base:1,push:1,ec:1,sweep:0,meth:1,notes:1}};
+const RPITEMS=[['model','Building and wind – geometry, buildings, wind and grid'],['speed','Air speed picture and probes'],['press','Air pressure picture'],['loads','Loads – figure and table'],['pdiag','Pressure diagrams, drawn to scale on the faces'],['faces','Pressure on each face'],['base','Comparison with the baseline'],['push','Push over time and shedding frequency'],['ec','Eurocode comparison'],['sweep','Parameter sweep'],['meth','Method and limits'],['notes','Notes (text below)']];
 function rpLoad(){let s={};try{s=JSON.parse(localStorage.getItem('wpReport'))||{}}catch(e){}const d=new Date(),z=v=>String(v).padStart(2,'0');return{...RPDEF,...s,sel:{...RPDEF.sel,...s.sel},date:`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`}}
 function rpBuild(d,host,pop){RP.doc=d;RP.st=RP.st||rpLoad();const st=RP.st,e=rpEsc,fld=(k,l,ph='',ty='text')=>`<label class="rpF"><span>${l}</span><input data-k="${k}" type="${ty}" value="${e(st[k]??'')}" placeholder="${e(ph)}"></label>`,opt=(k,l,o)=>`<label class="rpF"><span>${l}</span><select data-k="${k}">${o.map(([v,t])=>`<option value="${v}"${String(st[k])==String(v)?' selected':''}>${t}</option>`).join('')}</select></label>`;
   host.innerHTML=`<div class="rp"><div class="rpL"><h2>⎙ Report / export</h2><p class="rpS">A4 calculation sheets of the current case. Choose what to include. The preview updates as you type, and again when the averages are ready.</p><fieldset><legend>Sheet details</legend>${fld('co','Company','Company name')}${fld('co2','Address / tel','Address, telephone or email')}${fld('proj','Project','Project or job title')}${fld('subj','Subject','e.g. Block A, west wind')}<div class="rp2">${fld('job','Job no.')}${fld('rev','Revision')}${fld('by','Calc. by','Initials')}${fld('chk','Checked','Initials')}${fld('start','1st sheet','','number')}${fld('pre','Prefix','e.g. S/')}</div>${fld('date','Calc. date','','date')}${fld('cdate','Check date','','date')}<p class="rpS">Sheets are numbered from the first sheet number (“3 of 8”). The date defaults to today.</p></fieldset>
@@ -940,7 +1008,7 @@ function rpBuild(d,host,pop){RP.doc=d;RP.st=RP.st||rpLoad();const st=RP.st,e=rpE
 <div class="rpR"><div class="rpTb"><button class="on" data-b="pdf">⬇ Download PDF</button><button data-b="print">⎙ Print</button><button data-b="ref" title="Take new pictures and values from the simulation">↻ Update</button><span class="rpMsg" role="status"></span><span class="sp"></span><select data-b="zoom" aria-label="Preview zoom"><option value="fit">Fit width</option><option value="0.6">60%</option><option value="0.8">80%</option><option value="1">100%</option><option value="1.4">140%</option></select>${pop?'':'<button data-b="win" title="Try to open the report in its own window">⧉ New window</button>'}<button data-b="close">✕ Close</button></div><div class="rpPv" tabindex="0"></div></div></div>`;
   const q=s=>host.querySelector(s),upd=()=>{try{const s={...st};delete s.date;localStorage.setItem('wpReport',JSON.stringify(s))}catch(x){}clearTimeout(RP.t);RP.t=setTimeout(rpRefresh,250)};
   host.querySelectorAll('[data-k]').forEach(x=>x.oninput=()=>{const k=x.dataset.k;st[k]=k=='mono'?x.value=='true':x.value;upd()});host.querySelectorAll('[data-s]').forEach(x=>x.onchange=()=>{st.sel[x.dataset.s]=+x.checked;upd()});
-  host.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>{const a=x.dataset.a;for(const[k]of RPITEMS)st.sel[k]=+(a=='all'||a=='res'&&/speed|press|loads|faces|base|push|ec/.test(k));host.querySelectorAll('[data-s]').forEach(c=>c.checked=!!st.sel[c.dataset.s]);upd()});
+  host.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>{const a=x.dataset.a;for(const[k]of RPITEMS)st.sel[k]=+(a=='all'||a=='res'&&/speed|press|loads|pdiag|faces|base|push|ec/.test(k));host.querySelectorAll('[data-s]').forEach(c=>c.checked=!!st.sel[c.dataset.s]);upd()});
   q('[data-b=pdf]').onclick=rpDownload;q('[data-b=print]').onclick=rpPrint;q('[data-b=ref]').onclick=()=>{rpRefresh();rpMsg('Updated from the simulation')};q('[data-b=zoom]').value=RP.zoom;q('[data-b=zoom]').onchange=x=>{RP.zoom=x.target.value;rpPaint()};
   q('[data-b=close]').onclick=()=>{if(pop){try{RP.win.close()}catch(x){}}else rpClose()};if(!pop)q('[data-b=win]').onclick=rpWindow;try{new(d.defaultView||window).ResizeObserver(()=>{if(RP.zoom=='fit'){clearTimeout(RP.rz);RP.rz=setTimeout(rpPaint,120)}}).observe(q('.rpPv'))}catch(x){}RP.was=done()>=1;rpRefresh()}
 const rpCount=()=>RP.pages.length+' A4 sheet'+(RP.pages.length==1?'':'s');
@@ -964,7 +1032,7 @@ $('rpOv').addEventListener('keydown',e=>{if(e.key=='Escape'){e.stopPropagation()
 const thumb=(l,s,turn=0)=>{const a=turn*Math.PI/180,R=q=>[q[0]*Math.cos(a)-q[1]*Math.sin(a),q[0]*Math.sin(a)+q[1]*Math.cos(a)],B=l.map(o=>o.p.map(R)),b=bounds(B.flat()),lo=s=='S'?0:b.y0,k=Math.min(92/(b.x1-b.x0),46/(b.y1-lo)),f=q=>(60+(q[0]-(b.x0+b.x1)/2)*k).toFixed(1)+','+(s=='S'?56-q[1]*k:32-(q[1]-(b.y0+b.y1)/2)*k).toFixed(1);return`<svg viewBox="0 0 120 64" aria-hidden="true">${s=='S'?'<path d="M4 56H116" stroke="var(--mut)"/>':''}${B.map(p=>`<polygon points="${p.map(f).join(' ')}" fill="color-mix(in srgb,var(--neon3) 22%,transparent)" stroke="var(--neon3)" stroke-width="2"/>`).join('')}</svg>`};
 function gallery(){show('<h3>Examples</h3>'+['S','P'].map(v=>`<h4>${v=='S'?'Section: wind over':'Plan: wind around'}</h4>${[...new Set(PRE[v].map(p=>p.g))].map(g=>`<h5>${g}</h5><div class="gal">${PRE[v].map((p,i)=>p.g!=g?'':`<button type="button" data-v="${v}" data-i="${i}">${thumb(p.b,v,p.turn)}<b>${p.n}</b><span>${p.note||''}</span></button>`).join('')}</div>`).join('')}`).join(''),1);$('dlgB').querySelectorAll('.gal button').forEach(b=>b.onclick=()=>{$('dlg').close();load(b.dataset.v,b.dataset.i)})}
 $('bEx').onclick=gallery;
-function guide(){show(`<h3>Welcome to Wind Pusher</h3><p>Watch wind flow over or around a building, and see what it does to the loads.</p><ol class="gd"><li><b>Pick a building.</b> Load an example, or draw your own with Box, Round or Shape. Drag its corners to change it. You can add up to 12 buildings and click one to see its loads.</li><li><b>Choose the view.</b> Section shows wind going over. Plan shows wind going around, and you can turn the building.</li><li><b>Wait for “Simulation settling” to clear.</b> Loads are averaged after that, and are ready when the Info panel says so.</li><li><b>Compare.</b> Set a baseline and change something, run a sweep, or open the Eurocode panel. Then add notes and make a report.</li></ol><p>It is for understanding and comparing, not for design. “Limits” explains why.</p><p><button type="button" id="gEx" class="on">See the examples</button></p>`);$('gEx').onclick=gallery;try{localStorage.setItem('windpusher-seen','1')}catch(e){}}
+function guide(){show(`<h3>Welcome to Wind Pusher</h3><p>Watch wind flow over or around a building, and see what it does to the loads.</p><ol class="gd"><li><b>Pick a building.</b> Load an example, or draw your own with Box, Round or Shape. Drag its corners to change it. You can add up to 12 buildings and click one to see its loads.</li><li><b>Choose the view.</b> Section shows wind going over. Plan shows wind going around, and you can turn the building.</li><li><b>Wait for “Simulation settling” to clear.</b> Loads are averaged after that, and are ready when the Info panel says so.</li><li><b>Read the faces.</b> The diagrams on the building show where the wind pushes and pulls, to scale.</li><li><b>Compare.</b> Set a baseline and change something, run a sweep, or open the Eurocode panel. Then add notes and make a report.</li></ol><p>It is for understanding and comparing, not for design. “Limits” explains why.</p><p><button type="button" id="gEx" class="on">See the examples</button></p>`);$('gEx').onclick=gallery;try{localStorage.setItem('windpusher-seen','1')}catch(e){}}
 $('bGuide').onclick=guide;
 
 /* ---------- canvas: drag handles, draw, probe, drag empty space to pan, wheel to zoom ---------- */
@@ -1000,8 +1068,16 @@ ui.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e),k=clamp(Math.e
 
 /* ---------- dialogs ---------- */
 const show=(h,wide)=>{$('dlg').classList.toggle('wide',!!wide);$('dlgB').innerHTML=h;if(!$('dlg').open){$('dlg').showModal();$('dlg').scrollTop=0}};
-const VER='1.1',VNAME='Neighbours';
+const VER='1.2',VNAME='Face Value';
 const CHANGELOG=[
+['1.2','Face Value',[
+'Pressure diagrams: the pressure along every face is now drawn on the building, to scale and at right angles to the face. Pink arrows push towards the face; cyan arrows pull away from it. Flat, sloping and curved walls are covered, for one building or all of them.',
+'Pressure diagrams: show the average or the live pressure, in Pa, kN/m² or as a coefficient. The strongest push and pull on each face are written beside it. Point at a diagram to read any place along it.',
+'Pressure diagrams: set the scale yourself (how many Pa one metre stands for), step it larger or smaller, or leave it on Auto. A scale bar sits above the metre scale. Set your own scale to compare cases like for like.',
+'Report: a new “Pressure diagrams” section with a scaled drawing and a table of the average, most push and most pull on each face.',
+'Export: all face pressures as a CSV file, with positions and coefficients.',
+'Files: cases saved in v1.0 and v1.1 still open.',
+'Verification: added up along each face, the diagrams come within about 8% of the face loads, which are found in a separate way. Walls only one or two cells thick differ more; choose a finer grid for those.']],
 ['1.1','Neighbours',[
 'Report: the PDF button is now a full report window, carried over from Frame Pusher. It makes A4 calculation sheets with your company, project, job number, initials, revision and sheet numbers, a live preview, tick boxes for the contents, notes, colour or black and white, three figure sizes, and a choice of decimals. Download it as a PDF or print it. The PDF is now drawn as text and lines, so it stays sharp and searchable; only the two flow pictures are images.',
 'Report: new sections for each face, the push over time, the shedding frequency, the parameter sweep and a table of every building. The preview updates by itself when the averages become ready.',
