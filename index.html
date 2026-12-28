@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>Wind Pusher v0.1 – First Wind</title>
+<meta name="claude:search" content="Interactive wind flow simulator. Shows air moving live over a building in a side-on section, with particles and speed colours. Reshape the building by dragging, set the wind speed, pause, step and zoom. Dark neon violet engineering tool, a small CFD or virtual wind tunnel app in the style of Frame Pusher.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Frame Pusher look (v1.24 "cyberpunk" tokens), rewritten as one layer */
+:root{--neon2:#0891b2;--neon3:#c026d3;--glow:rgba(138,43,226,.30);--bg:#f0eafc;--panel:#fcfaff;--ink:#1a1033;--mut:#68589a;--line:#d5c4f6;--mem:#2a1b52;--acc:#8a2be2;--grid:#dfd2fa;--bad:#c81e3a;--ok:#0a7d50;--sh:0 12px 30px -14px rgba(90,20,160,.5),0 0 0 1px rgba(138,43,226,.10);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--neon2:#19f0ff;--neon3:#ff2bd6;--glow:rgba(180,76,255,.5);--bg:#09050f;--panel:#110a20;--ink:#ece6ff;--mut:#9d90c9;--line:#2c1e52;--mem:#e9e0ff;--acc:#b44cff;--grid:#180f2c;--bad:#ff5c74;--ok:#12d98a;--sh:0 16px 44px -14px rgba(0,0,0,.85),0 0 0 1px rgba(180,76,255,.24);color-scheme:dark}}
+:root[data-theme="dark"]{--neon2:#19f0ff;--neon3:#ff2bd6;--glow:rgba(180,76,255,.5);--bg:#09050f;--panel:#110a20;--ink:#ece6ff;--mut:#9d90c9;--line:#2c1e52;--mem:#e9e0ff;--acc:#b44cff;--grid:#180f2c;--bad:#ff5c74;--ok:#12d98a;--sh:0 16px 44px -14px rgba(0,0,0,.85),0 0 0 1px rgba(180,76,255,.24);color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:13px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+button,select,input{font:inherit;color:var(--ink)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-weight:500;background:color-mix(in srgb,var(--acc) 5%,var(--panel));border:1px solid var(--line);border-radius:8px;padding:5px 11px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--neon2);background:color-mix(in srgb,var(--neon2) 9%,var(--panel));box-shadow:0 0 14px -4px var(--neon2)}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--neon2);outline-offset:1px}
+button.on{background:linear-gradient(135deg,var(--acc),var(--neon3));border-color:transparent;color:#fff}
+svg.i{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+select,input[type=number]{background:color-mix(in srgb,var(--acc) 5%,var(--bg));border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));border-radius:8px;padding:5px 8px;width:100%;min-width:0}
+select option{background:var(--panel)}
+input[type=range]{accent-color:var(--neon3);width:100%;min-width:0;margin:0}input[type=checkbox]{accent-color:var(--acc)}
+label{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+#top{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:3px;padding:6px 12px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 30%,var(--panel)),var(--panel) 48%,color-mix(in srgb,var(--neon3) 18%,var(--panel)));border-bottom:1px solid color-mix(in srgb,var(--acc) 65%,var(--line));box-shadow:0 1px 22px -6px var(--glow)}
+#top a,#theme{display:inline-flex;align-items:center;justify-content:center;width:32px;height:28px;padding:0;border-radius:8px;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));color:var(--ink);background:none}
+#top h1{margin:0 4px 0 6px;font-size:12.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}#top small{color:var(--mut);margin-right:10px}
+#top button:not(#theme){background:none;border-color:transparent;color:var(--mut);font-weight:600}#top button:hover{color:var(--ink);border-color:var(--neon2)!important}#theme{margin-left:auto}
+#tools{width:clamp(220px,20vw,270px);overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px;background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 8%,var(--panel)),var(--panel) 40%);border-right:1px solid color-mix(in srgb,var(--acc) 40%,var(--line))}
+#tools h2{display:flex;align-items:center;gap:8px;margin:8px 2px 0;font-size:10.5px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:color-mix(in srgb,var(--neon2) 70%,var(--ink))}
+#tools h2::before{content:"";width:14px;height:2px;background:linear-gradient(90deg,var(--neon3),var(--neon2))}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 78px 26px;gap:6px;align-items:center}.row i{font-style:normal;color:var(--mut)}
+.note{margin:0;color:var(--mut);font-size:12px}
+main{min-width:0;min-height:0;display:flex;flex-direction:column}
+#wrap{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--bg)}
+#wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#ui{touch-action:none;cursor:grab}
+#ctb{position:absolute;top:12px;left:12px;display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:18px;background:var(--panel);border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));box-shadow:var(--sh);max-width:calc(100% - 24px)}
+#ctb button{background:none;border-color:transparent;border-radius:999px;font-weight:600;padding:4px 11px}#ctb button.on{background:linear-gradient(135deg,var(--acc),var(--neon3))}
+#info{position:absolute;top:12px;right:12px;width:250px;max-width:calc(100% - 24px);background:var(--panel);border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line));border-radius:10px;box-shadow:var(--sh);font-size:12.5px}
+#info summary{cursor:pointer;padding:7px 12px;font-weight:600}#info dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0;padding:0 12px 10px}#info dt{color:var(--mut)}#info dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#bar{height:4px;margin:0 12px 8px;border-radius:2px;background:var(--line);overflow:hidden}#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--neon3))}
+#leg{position:absolute;left:12px;bottom:12px;padding:7px 11px;border-radius:10px;background:var(--panel);border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));font-size:12px;box-shadow:var(--sh)}#leg canvas{position:static;display:block;width:200px;height:10px;border-radius:3px;margin:4px 0 2px}#leg div{display:flex;justify-content:space-between;color:var(--mut);font-variant-numeric:tabular-nums}
+#chip,#toast{position:absolute;pointer-events:none;padding:4px 10px;border-radius:10px;background:var(--panel);border:1px solid color-mix(in srgb,var(--acc) 60%,var(--line));font-size:12px;white-space:nowrap;box-shadow:var(--sh)}#chip b{color:var(--ink)}#chip{color:var(--mut)}
+#toast{left:50%;bottom:70px;transform:translateX(-50%);white-space:normal;width:max-content;max-width:min(460px,calc(100% - 24px));padding:8px 14px}
+#bot{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:8px 14px;background:linear-gradient(0deg,color-mix(in srgb,var(--acc) 10%,var(--panel)),var(--panel));border-top:1px solid color-mix(in srgb,var(--acc) 45%,var(--line))}
+#bot select{width:auto}
+dialog{color:var(--ink);background:var(--panel);border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line));border-radius:14px;padding:18px 20px;width:min(680px,calc(100% - 24px));max-height:88vh;overflow:auto;box-shadow:var(--sh);font-size:14px}dialog::backdrop{background:rgba(5,2,13,.6)}
+dialog h3{margin:0 0 8px;font-size:17px}dialog h4{margin:14px 0 4px;font-size:14px}dialog p,dialog ul{margin:6px 0;max-width:66ch}dialog ul{padding-left:20px}dialog form{text-align:right;margin-top:14px}
+dialog table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}dialog td,dialog th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}dialog td.n{text-align:right;font-variant-numeric:tabular-nums}.ok,.bad{white-space:nowrap}.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+dialog svg{display:block;width:100%;height:auto;max-width:520px}
+@media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}#tools{width:auto;max-height:30vh;border-right:0;border-bottom:1px solid var(--line)}#info{top:56px;width:210px}#leg canvas{width:130px}#top small{display:none}}
+</style></head>
+<body>
+<nav id="top"><a href="https://ankacha.github.io/" title="Home (ankacha.github.io)" aria-label="Home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h5v-5.5h3V20h5V9.5"/></svg></a><h1>Wind Pusher</h1><small>v0.1</small>
+<button id="bChk">✓ Verification</button><button id="bAbout">About &amp; limits</button>
+<button id="theme" aria-label="Switch between light and dark" title="Light / dark"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button></nav>
+<aside id="tools">
+<h2>Example buildings</h2><select id="pre" aria-label="Load an example building"><option value="">Load example…</option></select>
+<h2>Building</h2>
+<label class="row"><span>Height</span><input type="number" id="bh" min="3" max="150" step="0.5"><i>m</i></label>
+<label class="row"><span>Width</span><input type="number" id="bw" min="0.5" max="150" step="0.5"><i>m</i></label>
+<p class="note">Or drag the round handles on the building.</p>
+<h2>Wind</h2>
+<label class="row"><span>Speed at 10 m</span><input type="number" id="ws" min="1" max="40" step="0.5"><i>m/s</i></label>
+<input type="range" id="wr" min="1" max="40" step="0.5" aria-label="Wind speed at 10 m height">
+<p class="note">Wind blows left to right, over open country. Changing its speed changes the values and the pace, not the pattern.</p>
+<h2>Detail</h2>
+<select id="ql" aria-label="Grid detail"><option value="16">Fast: 16 cells per building height</option><option value="32">Standard: 32 cells per height</option><option value="48">Fine: 48 cells per height</option></select>
+</aside>
+<main><div id="wrap"><canvas id="fld"></canvas><canvas id="par"></canvas><canvas id="ui" tabindex="0" aria-label="Section view of wind flowing over the building. Drag the building handles to reshape it."></canvas>
+<div id="ctb"><button id="play" class="on" title="Play or pause (Space)">❚❚ Pause</button><button id="step" title="Move on by one frame (.)">Step</button><button id="again" title="Start the flow again (R)">↻ Restart</button><button id="fit" title="Fit the view (F)">⤢ Fit</button></div>
+<details id="info" open><summary>Info panel</summary><div id="bar"><i></i></div><dl><dt>Flow</dt><dd id="iFlow">Starting</dd><dt>Fastest air now</dt><dd id="iMax">–</dd><dt>Playback</dt><dd id="iRate">–</dd><dt>Grid</dt><dd id="iGrid">–</dd><dt>Running on</dt><dd id="iDev">–</dd></dl></details>
+<div id="leg"><span>Air speed, m/s</span><canvas id="lgc" width="256" height="1"></canvas><div><span>0</span><span id="lgm"></span><span id="lgx"></span></div></div>
+<div id="chip" hidden></div><div id="toast" role="status" hidden></div></div>
+<div id="bot"><label><input type="checkbox" id="oC" checked>Speed colours</label><label><input type="checkbox" id="oP" checked>Particles</label><label><input type="checkbox" id="oW" checked>Wind profile</label><label><input type="checkbox" id="oD" checked>Dimensions</label>
+<label>Playback <select id="spd"><option value="0.25">¼× real time</option><option value="1">Real time</option><option value="4" selected>4× real time</option><option value="10">10× real time</option></select></label></div></main>
+<dialog id="dlg"><div id="dlgB"></div><form method="dialog"><button class="on">Close</button></form></dialog>
+<script>
+/* ============================================================================
+   SOLVER: 2D lattice Boltzmann (D2Q9), two-relaxation-time collision, with a
+   Smagorinsky large-eddy model. The same scheme is written twice: WGSL for the
+   graphics card, and JavaScript as the fallback and as a cross-check.
+
+   Directions:  6 2 5      Grid: x along the wind, y up, y = 0 is the cell
+                3 0 1      sitting on the ground. Index = y * nx + x.
+                7 4 8      Stored values are after collision; each step pulls.
+
+   Tunnel edges: left = wind profile, right = outflow, bottom = no-slip ground,
+   top = free slip. "channel" mode (used by the checks) is periodic in x with
+   no-slip walls top and bottom and a constant body force.
+   ========================================================================== */
+const EX=[0,1,0,-1,0,1,-1,-1,1], EY=[0,0,1,0,-1,1,1,-1,-1];
+const WT=[4/9,1/9,1/9,1/9,1/9,1/36,1/36,1/36,1/36];
+const OPP=[0,3,4,1,2,7,8,5,6];      // reverse direction (no-slip)
+const MIR=[0,1,4,3,2,8,7,6,5];      // up/down mirror (free slip)
+const MAGIC=3/16;                   // puts no-slip walls exactly halfway between cells
+const ODDMAX=.8;                    // cap on the odd relaxation time: without it, noise grows at the inlet
+const SPONGE=.12;                   // last part of the tunnel, with extra damping
+const feq=(i,r,u,v)=>{const c=3*(EX[i]*u+EY[i]*v);return WT[i]*r*(1+c+.5*c*c-1.5*(u*u+v*v))};
+
+/* cfg: {nx, ny, tau0, cs, prof: Float32Array(ny), solid: Uint8Array(nx*ny), channel, force} */
+function initialF(c){const n=c.nx*c.ny,f=new Float32Array(9*n);
+  for(let y=0;y<c.ny;y++)for(let x=0;x<c.nx;x++){const k=y*c.nx+x,u=c.solid[k]||c.channel?0:c.prof[y];
+    for(let i=0;i<9;i++)f[i*n+k]=feq(i,1,u,0)}
+  return f}
+/* molecular relaxation time, raised smoothly in the outflow sponge */
+function tauField(c){const t=new Float32Array(c.nx),x0=c.nx*(1-SPONGE);
+  for(let x=0;x<c.nx;x++){const s=c.channel?0:Math.max(0,(x-x0)/(c.nx-x0));t[x]=c.tau0+.5*s*s}
+  return t}
+
+class CpuSim{
+  constructor(c){this.kind='cpu';this.load(c)}
+  load(c){this.c=c;this.n=c.nx*c.ny;this.f=initialF(c);this.g=new Float32Array(this.f);this.tau=tauField(c);
+    this.vel=new Float32Array(2*this.n);this.q=new Float64Array(9);this.flag()}
+  /* near[k] = 0: all nine neighbours are plain air, so the fast path applies */
+  flag(){const{nx,ny,solid:s}=this.c;this.near=new Uint8Array(this.n);
+    for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const k=y*nx+x;if(x<2||x>nx-3||y<1||y>ny-2){this.near[k]=1;continue}
+      for(let i=1;i<9;i++)if(s[k-EY[i]*nx-EX[i]]){this.near[k]=1;break}}}
+  setSolid(s){this.c.solid=s;this.flag()}
+  gather(x,y){const{nx,ny,solid:s,channel}=this.c,n=this.n,f=this.f,q=this.q,k=y*nx+x;
+    for(let i=0;i<9;i++){let X=x-EX[i];const Y=y-EY[i];if(channel)X=(X+nx)%nx;
+      if(Y<0||(channel&&Y>=ny))q[i]=f[OPP[i]*n+k];
+      else if(Y>=ny)q[i]=f[MIR[i]*n+y*nx+X];
+      else if(s[Y*nx+X])q[i]=f[OPP[i]*n+k];
+      else q[i]=f[i*n+Y*nx+X]}}
+  step(m=1){for(let t=0;t<m;t++)this.one()}
+  one(){const{nx,ny,solid:s,prof,cs,channel}=this.c,F=channel?this.c.force:0,n=this.n,f=this.f,g=this.g,q=this.q,vel=this.vel,near=this.near;
+    const n2=2*n,n3=3*n,n4=4*n,n5=5*n,n6=6*n,n7=7*n,n8=8*n,les=18*Math.SQRT2*cs*cs;
+    for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const k=y*nx+x;
+      if(s[k]){for(let i=0;i<9;i++)g[i*n+k]=WT[i];vel[2*k]=vel[2*k+1]=0;continue}
+      const t0=this.tau[x];
+      if(!channel&&(x==0||x==nx-1)){this.gather(x==0?1:nx-2,y);let r=0,u=0,v=0;for(let i=0;i<9;i++){r+=q[i];u+=EX[i]*q[i];v+=EY[i]*q[i]}u/=r;v/=r;
+        const R=x==0?r:1,U=x==0?prof[y]:Math.max(0,u),V=x==0?0:v,a=x==0?0:1-1/Math.max(t0,.6);
+        for(let i=0;i<9;i++)g[i*n+k]=feq(i,R,U,V)+a*(q[i]-feq(i,r,u,v));vel[2*k]=U;vel[2*k+1]=V;continue}
+      let q0,q1,q2,q3,q4,q5,q6,q7,q8;
+      if(near[k]){this.gather(x,y);q0=q[0];q1=q[1];q2=q[2];q3=q[3];q4=q[4];q5=q[5];q6=q[6];q7=q[7];q8=q[8]}
+      else{q0=f[k];q1=f[n+k-1];q2=f[n2+k-nx];q3=f[n3+k+1];q4=f[n4+k+nx];q5=f[n5+k-nx-1];q6=f[n6+k-nx+1];q7=f[n7+k+nx+1];q8=f[n8+k+nx-1]}
+      const r=q0+q1+q2+q3+q4+q5+q6+q7+q8,u=(q1-q3+q5-q6-q7+q8+.5*F)/r,v=(q2-q4+q5+q6-q7-q8)/r;vel[2*k]=u;vel[2*k+1]=v;
+      const b=1-1.5*(u*u+v*v),r9=r/9,r36=r/36,p=u+v,m=u-v;
+      const e0=4*r9*b,s1=r9*(b+4.5*u*u),s2=r9*(b+4.5*v*v),s5=r36*(b+4.5*p*p),s6=r36*(b+4.5*m*m);   // even parts
+      const d1=q1+q3-2*s1,d2=q2+q4-2*s2,d5=q5+q7-2*s5,d6=q6+q8-2*s6;                                  // stress
+      const xx=d1+d5+d6,yy=d2+d5+d6,xy=d5-d6,Q=Math.sqrt(xx*xx+yy*yy+2*xy*xy);
+      const tau=.5*(t0+Math.sqrt(t0*t0+les*Q/r)),wp=.5/tau,wm=.5/Math.min(ODDMAX,.5+MAGIC/(tau-.5));
+      // regularised: the even part is rebuilt from the stress alone, which removes checkerboard noise
+      const w1=1-2*wp,D1=w1*(xx*2-yy)/6,D2=w1*(yy*2-xx)/6,D5=w1*((xx+yy)/12+xy/4),D6=w1*((xx+yy)/12-xy/4);
+      const o=.5-wm,a1=6*r9*u,a2=6*r9*v,a5=6*r36*p,a6=6*r36*m,Fw=(1-wm)*F;
+      const B1=.5*a1+o*(q1-q3-a1)+Fw/3,B2=.5*a2+o*(q2-q4-a2),B5=.5*a5+o*(q5-q7-a5)+Fw/12,B6=.5*a6+o*(q8-q6-a6)+Fw/12;
+      g[k]=e0-w1*2/3*(xx+yy);g[n+k]=s1+D1+B1;g[n3+k]=s1+D1-B1;g[n2+k]=s2+D2+B2;g[n4+k]=s2+D2-B2;
+      g[n5+k]=s5+D5+B5;g[n7+k]=s5+D5-B5;g[n8+k]=s6+D6+B6;g[n6+k]=s6+D6-B6}
+    this.f=g;this.g=f}
+  async read(){return this.vel}
+  destroy(){}
+}
+
+const WGSL=`
+struct P{nx:u32,ny:u32,channel:u32,pad:u32,les:f32,force:f32,p1:f32,p2:f32}
+@group(0)@binding(0) var<uniform> P0:P;
+@group(0)@binding(1) var<storage,read> f:array<f32>;
+@group(0)@binding(2) var<storage,read_write> g:array<f32>;
+@group(0)@binding(3) var<storage,read> solid:array<u32>;
+@group(0)@binding(4) var<storage,read> edge:array<f32>;            // wind profile (ny), then relaxation time (nx)
+@group(0)@binding(5) var<storage,read_write> vel:array<vec2<f32>>;
+const EX=array<i32,9>(${EX});
+const EY=array<i32,9>(${EY});
+const WT=array<f32,9>(${WT.map(x=>x.toFixed(9))});
+const OPP=array<u32,9>(${OPP});
+const MIR=array<u32,9>(${MIR});
+fn feq(i:u32,r:f32,u:vec2<f32>)->f32{let c=3.*(f32(EX[i])*u.x+f32(EY[i])*u.y);return WT[i]*r*(1.+c+.5*c*c-1.5*dot(u,u));}
+fn gather(x:i32,y:i32)->array<f32,9>{
+  let nx=i32(P0.nx);let ny=i32(P0.ny);let n=P0.nx*P0.ny;let k=u32(y*nx+x);var q:array<f32,9>;
+  for(var i=0u;i<9u;i++){var X=x-EX[i];let Y=y-EY[i];
+    if(P0.channel==1u){X=(X+nx)%nx;}
+    if(Y<0||(P0.channel==1u&&Y>=ny)){q[i]=f[OPP[i]*n+k];}
+    else if(Y>=ny){q[i]=f[MIR[i]*n+u32(y*nx+X)];}
+    else if(solid[u32(Y*nx+X)]!=0u){q[i]=f[OPP[i]*n+k];}
+    else{q[i]=f[i*n+u32(Y*nx+X)];}}
+  return q;}
+@compute @workgroup_size(16,8) fn main(@builtin(global_invocation_id) id:vec3<u32>){
+  if(id.x>=P0.nx||id.y>=P0.ny){return;}
+  let n=P0.nx*P0.ny;let k=id.y*P0.nx+id.x;let x=i32(id.x);let y=i32(id.y);
+  if(solid[k]!=0u){for(var i=0u;i<9u;i++){g[i*n+k]=WT[i];}vel[k]=vec2(0.);return;}
+  let t0=edge[P0.ny+id.x];
+  let inlet=P0.channel==0u&&id.x==0u;let outlet=P0.channel==0u&&id.x==P0.nx-1u;
+  var gx=x;if(inlet){gx=1;}if(outlet){gx=x-1;}
+  var q=gather(gx,y);
+  var r=0.;var u=vec2(0.);for(var i=0u;i<9u;i++){r+=q[i];u+=q[i]*vec2(f32(EX[i]),f32(EY[i]));}
+  if(inlet||outlet){u/=r;var R=1.;var U=vec2(max(0.,u.x),u.y);if(inlet){R=r;U=vec2(edge[id.y],0.);}
+    let a=select(1.-1./max(t0,.6),0.,inlet);for(var i=0u;i<9u;i++){g[i*n+k]=feq(i,R,U)+a*(q[i]-feq(i,r,u));}vel[k]=U;return;}
+  let F=P0.force;u.x+=.5*F;u/=r;vel[k]=u;
+  let b=1.-1.5*dot(u,u);let r9=r/9.;let r36=r/36.;let p=u.x+u.y;let m=u.x-u.y;
+  let d1=q[1]+q[3]-2.*r9*(b+4.5*u.x*u.x);let d2=q[2]+q[4]-2.*r9*(b+4.5*u.y*u.y);
+  let d5=q[5]+q[7]-2.*r36*(b+4.5*p*p);let d6=q[6]+q[8]-2.*r36*(b+4.5*m*m);
+  let xx=d1+d5+d6;let yy=d2+d5+d6;let xy=d5-d6;let Q=sqrt(xx*xx+yy*yy+2.*xy*xy);
+  let tau=.5*(t0+sqrt(t0*t0+P0.les*Q/r));let wp=.5/tau;let wm=.5/min(${ODDMAX},.5+${MAGIC}/(tau-.5));
+  let w1=1.-2.*wp;let D1=w1*(xx*2.-yy)/6.;let D2=w1*(yy*2.-xx)/6.;let D5=w1*((xx+yy)/12.+xy/4.);let D6=w1*((xx+yy)/12.-xy/4.);
+  let s1=r9*(b+4.5*u.x*u.x)+D1;let s2=r9*(b+4.5*u.y*u.y)+D2;let s5=r36*(b+4.5*p*p)+D5;let s6=r36*(b+4.5*m*m)+D6;
+  let o=.5-wm;let a1=6.*r9*u.x;let a2=6.*r9*u.y;let a5=6.*r36*p;let a6=6.*r36*m;let Fw=(1.-wm)*F;
+  let B1=.5*a1+o*(q[1]-q[3]-a1)+Fw/3.;let B2=.5*a2+o*(q[2]-q[4]-a2);
+  let B5=.5*a5+o*(q[5]-q[7]-a5)+Fw/12.;let B6=.5*a6+o*(q[8]-q[6]-a6)+Fw/12.;
+  g[k]=4.*r9*b-w1*2./3.*(xx+yy);
+  g[n+k]=s1+B1;g[3u*n+k]=s1-B1;g[2u*n+k]=s2+B2;g[4u*n+k]=s2-B2;
+  g[5u*n+k]=s5+B5;g[7u*n+k]=s5-B5;g[8u*n+k]=s6+B6;g[6u*n+k]=s6-B6;
+}`;
+
+class GpuSim{
+  static async device(){                                   // null when WebGPU cannot be used here
+    if(!globalThis.navigator||!navigator.gpu)return{why:'this browser or page does not offer WebGPU'};
+    try{const a=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});if(!a)return{why:'no usable graphics card was found'};
+      const d=await a.requestDevice(),i=a.info||{};return{device:d,name:[i.vendor,i.architecture||i.description].filter(Boolean).join(' ')}}
+    catch(e){return{why:e.message||'the graphics card refused the request'}}}
+  static async pipeline(d){d.pushErrorScope('validation');const module=d.createShaderModule({code:WGSL});
+    const p=await d.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'main'}});const e=await d.popErrorScope();if(e)throw Error(e.message);return p}
+  constructor(d,pipe,c){this.kind='gpu';this.d=d;this.pipe=pipe;this.load(c)}
+  load(c){this.destroy();const d=this.d,n=c.nx*c.ny,S=GPUBufferUsage.STORAGE,W=GPUBufferUsage.COPY_DST,B=(size,usage)=>d.createBuffer({size,usage});
+    this.c=c;this.n=n;this.cur=0;
+    const f0=initialF(c),mk=()=>{const b=B(f0.byteLength,S|W);d.queue.writeBuffer(b,0,f0);return b};
+    this.F=[mk(),mk()];this.sol=B(4*n,S|W);this.setSolid(c.solid);
+    const edge=new Float32Array(c.ny+c.nx);edge.set(c.prof);edge.set(tauField(c),c.ny);this.edge=B(edge.byteLength,S|W);d.queue.writeBuffer(this.edge,0,edge);
+    this.velB=B(8*n,S|GPUBufferUsage.COPY_SRC);this.out=[0,1].map(()=>({b:B(8*n,GPUBufferUsage.MAP_READ|W),busy:false}));
+    const p=new ArrayBuffer(32);new Uint32Array(p,0,4).set([c.nx,c.ny,c.channel?1:0,0]);new Float32Array(p,16,4).set([18*Math.SQRT2*c.cs*c.cs,c.channel?c.force:0,0,0]);
+    this.par=B(32,GPUBufferUsage.UNIFORM|W);d.queue.writeBuffer(this.par,0,p);
+    const layout=this.pipe.getBindGroupLayout(0);
+    this.bind=[0,1].map(i=>d.createBindGroup({layout,entries:[this.par,this.F[i],this.F[1-i],this.sol,this.edge,this.velB].map((buffer,binding)=>({binding,resource:{buffer}}))}))}
+  setSolid(s){this.c.solid=s;this.d.queue.writeBuffer(this.sol,0,Uint32Array.from(s))}
+  step(m=1){const e=this.d.createCommandEncoder(),p=e.beginComputePass();p.setPipeline(this.pipe);
+    for(let t=0;t<m;t++){p.setBindGroup(0,this.bind[this.cur]);p.dispatchWorkgroups(Math.ceil(this.c.nx/16),Math.ceil(this.c.ny/8));this.cur^=1}
+    p.end();this.d.queue.submit([e.finish()])}
+  /* copy the velocity back; null when both read buffers are still in use */
+  async read(){const o=this.out.find(q=>!q.busy);if(!o)return null;o.busy=true;const e=this.d.createCommandEncoder();e.copyBufferToBuffer(this.velB,0,o.b,0,8*this.n);this.d.queue.submit([e.finish()]);
+    try{await o.b.mapAsync(GPUMapMode.READ);const v=new Float32Array(o.b.getMappedRange().slice(0));o.b.unmap();return v}catch(e){return null}finally{o.busy=false}}
+  destroy(){if(!this.F)return;[...this.F,this.sol,this.edge,this.velB,this.par,...this.out.map(o=>o.b)].forEach(b=>b.destroy());this.F=null}
+}
+
+/* ---------- checks: the same solver on cases with a known answer ---------- */
+const CHECKS={
+  /* laminar flow between two walls: u(y) = F y (H - y) / 2 nu */
+  async channel(make){const nx=16,ny=32,tau0=.8,nu=(tau0-.5)/3,umax=.05,force=8*nu*umax/(ny*ny);
+    const s=make({nx,ny,tau0,cs:0,prof:new Float32Array(ny),solid:new Uint8Array(nx*ny),channel:true,force});
+    for(let i=0;i<60;i++)s.step(250);const v=await s.read();let e2=0,a2=0,peak=0;const got=[],exact=[];
+    for(let y=0;y<ny;y++){const z=y+.5,u=force*z*(ny-z)/(2*nu),w=v[2*(y*nx+5)];e2+=(w-u)**2;a2+=u*u;peak=Math.max(peak,w);got.push(w/umax);exact.push(u/umax)}
+    s.destroy();return{err:Math.sqrt(e2/a2),peak:peak/umax,got,exact}},
+  /* two solvers on the same small building case: largest velocity difference, as a share of the wind speed */
+  async pair(A,B){const c=()=>{const nx=160,ny=64,solid=new Uint8Array(nx*ny),prof=new Float32Array(ny);for(let y=0;y<ny;y++){prof[y]=.1*((y+.5)/ny)**.16;if(y<12)for(let x=50;x<62;x++)solid[y*nx+x]=1}return{nx,ny,tau0:.51,cs:.17,prof,solid}};
+    const a=A(c()),b=B(c());a.step(400);b.step(400);const p=await a.read(),q=await b.read();let m=0;for(let i=0;i<p.length;i++)m=Math.max(m,Math.abs(p[i]-q[i]));a.destroy();b.destroy();return m/.1}
+};
+</script>
+<script>
+{
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const ULAT=.1,ALPHA=.16,CS=.17,TAU0=.505;                       // lattice speed at the tunnel top, profile exponent, eddy constant
+const UP=5,DOWN=13,TALL=7;                                      // tunnel size in building heights: upwind, downwind, total height
+const PRE=[['Office block, 15 m',12,15],['House-sized block',9,7],['Tower, 60 m',20,60],['Long low shed',40,8],['Thin wall, 3 m',.8,3]];
+
+/* ---------- model: metres; x along the wind, z up from the ground ---------- */
+const M={l:0,r:12,h:15,U:10,ql:32,spd:4};
+const windAt=z=>M.U*Math.pow(Math.max(z,.01)/10,ALPHA);
+let G=null,sim=null,gpu=null,vel=null,gen=0,playing=true,want=0,cap=24,flying=0,clock=0,rate=0,peak=0,fails=0,devText='';
+
+/* ---------- grid: the tunnel is sized from the building, so the blockage is always the same ---------- */
+function mask(){const s=new Uint8Array(G.nx*G.ny),a=clamp(Math.round((M.l-G.x0)/G.dx),3,G.nx-6),b=clamp(Math.round((M.r-G.x0)/G.dx),a+1,G.nx-4),h=clamp(Math.round(M.h/G.dx),1,G.ny-8);
+  for(let y=0;y<h;y++)s.fill(1,y*G.nx+a,y*G.nx+b);return s}
+function build(){gen++;const dx=M.h/M.ql,w=M.r-M.l;G={dx,ny:TALL*M.ql,nx:Math.round((UP+DOWN)*M.ql+w/dx),x0:M.l-UP*M.h};
+  G.nx=Math.ceil(G.nx/16)*16;G.top=G.ny*dx;const prof=new Float32Array(G.ny);for(let y=0;y<G.ny;y++)prof[y]=ULAT*Math.pow((y+.5)/G.ny,ALPHA);
+  const c={nx:G.nx,ny:G.ny,tau0:TAU0+.01*fails,cs:CS,prof,solid:mask()};
+  if(gpu)sim?sim.load(c):sim=new GpuSim(gpu.device,gpu.pipe,c);else sim=new CpuSim(c);
+  img=new ImageData(G.nx,G.ny);off.width=G.nx;off.height=G.ny;vel=null;clock=0;want=0;seed();$('iGrid').textContent=G.nx+' × '+G.ny+' cells of '+(dx<1?(dx*100).toFixed(0)+' cm':dx.toFixed(1)+' m')}
+const toMS=()=>windAt(G.top)/ULAT;                              // lattice speed -> m/s
+const dtp=()=>G.dx/toMS();                                      // seconds of real time in one step
+const passes=()=>clock*M.U/(G.nx*G.dx);
+
+/* ---------- view ---------- */
+const wrap=$('wrap'),ui=$('ui'),cF=$('fld').getContext('2d'),cP=$('par').getContext('2d'),cU=ui.getContext('2d'),off=document.createElement('canvas'),oc=off.getContext('2d');
+let W=1,H=1,D=1,S=10,ox=0,oy=0,img=null,lut=null,dirty=true;
+const X=x=>ox+x*S,Z=z=>oy-z*S,ix=p=>(p-ox)/S,iz=p=>(oy-p)/S;
+function size(){const b=wrap.getBoundingClientRect(),first=W==1;D=Math.min(2,devicePixelRatio||1);const cx=ix(W/2),cz=iz(H/2);W=b.width;H=b.height;for(const c of[$('fld'),$('par'),ui]){c.width=W*D;c.height=H*D}
+  for(const c of[cF,cP,cU])c.setTransform(D,0,0,D,0,0);if(first)fit();else{ox=W/2-cx*S;oy=H/2+cz*S}dirty=true}
+function fit(){const g=Math.max(84,H*.09),h=M.h,w=M.r-M.l,n=W<600?4.2:9;S=Math.min((H-g)/(TALL*h),W/(9*h+w))*1.02;S=Math.max(S,Math.min((H-g)/(4.2*h),W/(n*h+w)));oy=H-g;ox=W*(W<600?.6:.36)-(M.l+M.r)/2*S;clearP()}
+function clearP(){cP.clearRect(0,0,W,H);for(let i=0;i<PN;i++)pp[4*i+3]=0;dirty=true}
+
+/* ---------- colours: one hue family, lightness always rising (dark) or falling (light) ---------- */
+const dark=()=>getComputedStyle(document.documentElement).colorScheme=='dark';
+function colours(){const st=dark()?[[14,8,30],[58,20,112],[128,34,190],[226,62,214],[255,190,240]]:[[250,247,255],[222,200,250],[182,132,238],[134,50,206],[66,10,112]];
+  lut=new Uint8ClampedArray(1024);for(let i=0;i<256;i++){const t=i/255*4,k=Math.min(3,t|0),f=t-k;for(let j=0;j<3;j++)lut[4*i+j]=st[k][j]+(st[k+1][j]-st[k][j])*f;lut[4*i+3]=255}
+  const g=$('lgc').getContext('2d'),d=g.createImageData(256,1);d.data.set(lut);g.putImageData(d,0,0);legend();if(G)clearP()}
+const vmax=()=>1.8*windAt(M.h);
+function legend(){const m=vmax();$('lgm').textContent=(m/2).toFixed(0);$('lgx').textContent=m.toFixed(0)+' and over'}
+
+function paintField(){if(!vel)return;const{nx,ny}=G,d=img.data,k=255/(vmax()/toMS()),n=nx*ny;let mx=0,bad=false;
+  for(let y=0;y<ny;y++){let o=4*(ny-1-y)*nx,i=2*y*nx;for(let x=0;x<nx;x++,i+=2,o+=4){const u=vel[i],v=vel[i+1],s=Math.sqrt(u*u+v*v);if(s>mx)mx=s;else if(!(s>=0))bad=true;
+    const c=4*Math.min(255,(s*k)|0);d[o]=lut[c];d[o+1]=lut[c+1];d[o+2]=lut[c+2];d[o+3]=255}}
+  oc.putImageData(img,0,0);peak=mx;if(bad||mx>.75)unstable()}
+function unstable(){fails=Math.min(fails+1,6);build();toast('The flow became unstable, so it was restarted with a little more damping.')}
+
+function drawField(){cF.clearRect(0,0,W,H);const x0=X(G.x0),y0=Z(G.top),w=G.nx*G.dx*S,h=G.top*S;
+  if($('oC').checked&&vel){cF.imageSmoothingEnabled=true;cF.imageSmoothingQuality='high';cF.drawImage(off,x0,y0,w,h)}
+  else{cF.strokeStyle=css('--grid');cF.lineWidth=1;const g=nice(60/S);cF.beginPath();for(let x=Math.ceil(ix(0)/g)*g;X(x)<W;x+=g){cF.moveTo(X(x),0);cF.lineTo(X(x),Z(0))}for(let z=0;Z(z)>0;z+=g){cF.moveTo(0,Z(z));cF.lineTo(W,Z(z))}cF.stroke()}}
+const nice=v=>{const p=10**Math.floor(Math.log10(v)),m=v/p;return(m<=1?1:m<=2?2:m<=5?5:10)*p};
+
+/* ---------- particles: x, z in cells, brightness, life ---------- */
+const PN=1500,pp=new Float32Array(4*PN);
+function spawn(i){const o=4*i;for(let t=0;t<6;t++){pp[o]=Math.random()*(G.nx-2);pp[o+1]=Math.pow(Math.random(),1.35)*(G.ny-2);if(!sim.c.solid[(pp[o+1]|0)*G.nx+(pp[o]|0)])break}pp[o+2]=0;pp[o+3]=40+Math.random()*160}
+function seed(){for(let i=0;i<PN;i++){spawn(i);pp[4*i+3]*=Math.random()}cP.clearRect(0,0,W,H)}
+function at(x,y){const{nx,ny}=G;x=clamp(x,0,nx-1.001);y=clamp(y,0,ny-1.001);const a=x|0,b=y|0,f=x-a,g=y-b,k=2*(b*nx+a),n=2*nx,A=(1-f)*(1-g),B=f*(1-g),C=(1-f)*g,E=f*g;
+  return[A*vel[k]+B*vel[k+2]+C*vel[k+n]+E*vel[k+n+2],A*vel[k+1]+B*vel[k+3]+C*vel[k+n+1]+E*vel[k+n+3]]}
+function moveParticles(m){if(!$('oP').checked||!vel||!m)return;cP.globalCompositeOperation='destination-out';cP.fillStyle='rgba(0,0,0,.09)';cP.fillRect(0,0,W,H);cP.globalCompositeOperation='source-over';
+  cP.lineWidth=1.25;cP.lineCap='round';cP.strokeStyle=dark()?'rgba(255,255,255,.75)':'rgba(26,8,51,.62)';cP.beginPath();const sub=Math.max(1,Math.ceil(m*ULAT*1.5/1.5)),h=m/sub,cs=G.dx*S,bx=X(G.x0),by=Z(0);
+  for(let i=0;i<PN;i++){const o=4*i;if(--pp[o+3]<0){spawn(i);continue}let x=pp[o],y=pp[o+1];cP.moveTo(bx+(x+.5)*cs,by-(y+.5)*cs);
+    for(let s=0;s<sub;s++){const a=at(x,y),b=at(x+a[0]*h/2,y+a[1]*h/2);x+=b[0]*h;y+=b[1]*h;cP.lineTo(bx+(x+.5)*cs,by-(y+.5)*cs)}
+    if(x<0||x>G.nx-2||y<-.4||y>G.ny-1||sim.c.solid[Math.max(0,y|0)*G.nx+(x|0)]){pp[o+3]=0;continue}pp[o]=x;pp[o+1]=y}
+  cP.stroke()}
+
+/* ---------- overlay: ground, building, wind profile, dimensions ---------- */
+let hot=null,drag=null,mouse=null;
+const handles=()=>[{k:'h',x:(M.l+M.r)/2,z:M.h,c:'ns-resize'},{k:'l',x:M.l,z:M.h/2,c:'ew-resize'},{k:'r',x:M.r,z:M.h/2,c:'ew-resize'},{k:'c',x:M.r,z:M.h,c:'nesw-resize'}];
+const PX=62,ps=()=>Math.min(9,W*.16/Math.max(8,windAt(iz(80))));    // wind profile: left edge in px, px per m/s
+const profZ=()=>Math.min(10,iz(110));
+function text(c,s,x,y,al='left',col=css('--ink')){c.font='600 12px system-ui,sans-serif';c.textAlign=al;c.textBaseline='middle';c.lineWidth=4;c.lineJoin='round';c.strokeStyle=css('--panel');c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y)}
+function arrow(c,x0,x1,y,col,w=1.6){c.strokeStyle=c.fillStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x0,y);c.lineTo(x1-5,y);c.stroke();c.beginPath();c.moveTo(x1,y);c.lineTo(x1-8,y-4);c.lineTo(x1-8,y+4);c.fill()}
+function drawUI(){const c=cU,ink=css('--ink'),mem=css('--mem'),n2=css('--neon2'),pan=css('--panel'),gy=Z(0);c.clearRect(0,0,W,H);
+  c.fillStyle=pan;c.fillRect(0,gy,W,H-gy);c.strokeStyle=mem;c.lineWidth=2;c.beginPath();c.moveTo(0,gy);c.lineTo(W,gy);c.stroke();
+  c.save();c.beginPath();c.rect(0,gy,W,9);c.clip();c.lineWidth=1;c.globalAlpha=.55;c.beginPath();for(let x=-10+(ox%12);x<W+12;x+=12){c.moveTo(x,gy+10);c.lineTo(x+10,gy)}c.stroke();c.restore();
+  const bx=X(M.l),bw=(M.r-M.l)*S,by=Z(M.h);c.fillStyle=pan;c.strokeStyle=mem;c.lineWidth=2.5;c.fillRect(bx,by,bw,gy-by);c.strokeRect(bx,by,bw,gy-by);
+  if($('oD').checked){text(c,(M.r-M.l).toFixed(1)+' m',bx+bw/2,gy+20,'center');W<600?text(c,M.h.toFixed(1)+' m',bx+bw/2,by-20,'center'):text(c,M.h.toFixed(1)+' m',bx-10,by+(gy-by)*.25,'right')}
+  handles().forEach(h=>{const on=hot==h.k||drag?.k==h.k;c.beginPath();c.arc(X(h.x),Z(h.z),on?8:6,0,7);c.fillStyle=on?n2:pan;c.fill();c.strokeStyle=n2;c.lineWidth=2;c.stroke()});
+  if($('oW').checked){const k=ps(),zt=iz(70),col=ink;c.globalAlpha=.9;c.strokeStyle=col;c.lineWidth=1.4;c.beginPath();c.moveTo(PX,gy);c.lineTo(PX,70);c.stroke();c.beginPath();
+    for(let i=0;i<=40;i++){const z=zt*i/40,x=PX+windAt(z)*k*(z>0);i?c.lineTo(x,Z(z)):c.moveTo(x,Z(z))}c.stroke();for(let y=gy-26;y>78;y-=30)arrow(c,PX,PX+windAt(iz(y))*k,y,col,1.3);c.globalAlpha=1;
+    const z=profZ(),y=Z(z),x=PX+windAt(z)*k,on=hot=='U'||drag?.k=='U';c.beginPath();c.arc(x,y,on?8:6,0,7);c.fillStyle=on?n2:pan;c.fill();c.strokeStyle=n2;c.lineWidth=2;c.stroke();text(c,M.U.toFixed(1)+' m/s at 10 m',x+13,y)}
+  const L=nice(90/S),x1=W-18,yy=H-12;c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.moveTo(x1-L*S,yy-4);c.lineTo(x1-L*S,yy);c.lineTo(x1,yy);c.lineTo(x1,yy-4);c.stroke();text(c,L+' m',x1-L*S-8,yy-3,'right')}
+function chip(){const c=$('chip');if(!mouse||!vel||drag){c.hidden=true;return}const x=ix(mouse[0]),z=iz(mouse[1]);if(z<=0||z>G.top||x<G.x0||x>G.x0+G.nx*G.dx||(x>M.l&&x<M.r&&z<M.h)){c.hidden=true;return}
+  const v=at((x-G.x0)/G.dx-.5,z/G.dx-.5),s=Math.hypot(...v)*toMS();c.innerHTML='<b>'+s.toFixed(1)+' m/s</b>'+(v[0]<-.002?' reversed':'')+' · '+(s/windAt(z)).toFixed(2)+'× the free wind · '+z.toFixed(1)+' m up';c.hidden=false;
+  c.style.left=clamp(mouse[0]+16,4,Math.max(4,W-c.offsetWidth-6))+'px';c.style.top=clamp(mouse[1]+18,4,H-34)+'px'}
+
+/* ---------- main loop ---------- */
+let last=0,rT=0,rS=0,uiT=0;
+async function advance(m){const g=gen,t=performance.now();flying++;try{sim.step(m);const v=await sim.read();if(g!=gen||!v)return;vel=v;clock+=m*dtp();rS+=m*dtp();paintField();if(g!=gen)return;moveParticles(m);dirty=true;
+    const ms=performance.now()-t;if(sim.kind=='gpu')cap=clamp(ms>45?cap*.8:ms<28?cap+1:cap,2,64)|0;else cap=clamp(Math.round(m*13/Math.max(ms,.5)),1,40)}
+  finally{flying--}}
+function loop(t){const dt=Math.min(.05,(t-last)/1e3);last=t;
+  if(sim){if(playing&&!document.hidden){want=Math.min(want+dt*M.spd/dtp(),2*cap);const m=Math.min(want|0,cap);if(m>0&&flying<(sim.kind=='gpu'?2:1)){want-=m;advance(m)}}
+    if(dirty){drawField();drawUI();chip();dirty=false}
+    if(t-uiT>400){if(playing&&t-rT<3000)rate=rate*.5+.5*rS/((t-rT)/1e3);rS=0;rT=t;uiT=t;info()}}
+  requestAnimationFrame(loop)}
+function info(){const p=passes()/2,ok=p>=1;$('iFlow').textContent=ok?'Developed':'Settling, '+Math.floor(p*100)+'%';$('bar').firstElementChild.style.width=Math.min(100,p*100)+'%';
+  $('iMax').textContent=vel?(peak*toMS()).toFixed(1)+' m/s':'–';$('iRate').textContent=!playing?'Paused':rate?(rate<.95*M.spd?rate.toFixed(1)+'× (as fast as it can)':M.spd+'× real time'):'–';$('iDev').textContent=devText}
+let tT=0;function toast(s){const e=$('toast');e.textContent=s;e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>e.hidden=true,6000)}
+
+/* ---------- editing ---------- */
+function fields(){for(const[i,v]of[['bh',M.h],['bw',M.r-M.l],['ws',M.U],['wr',M.U]])if(document.activeElement!=$(i))$(i).value=+v.toFixed(2);$('ql').value=M.ql;$('spd').value=M.spd;legend();dirty=true}
+const lim=()=>{M.h=clamp(M.h,3,150);const w=clamp(M.r-M.l,Math.max(.5,.15*M.h),6*M.h);M.r=M.l+w};
+function shape(refit){lim();fails=0;build();if(refit)fit();else clearP();fields()}
+function setWind(u){M.U=clamp(u||10,1,40);fields()}
+$('bh').onchange=e=>{M.h=+e.target.value||M.h;shape(true)};$('bw').onchange=e=>{M.r=M.l+(+e.target.value||M.r-M.l);shape(true)};
+$('ws').onchange=e=>setWind(+e.target.value);$('wr').oninput=e=>setWind(+e.target.value);
+$('ql').onchange=e=>{M.ql=+e.target.value;shape()};$('spd').onchange=e=>{M.spd=+e.target.value;want=0};
+PRE.forEach((p,i)=>$('pre').add(new Option(p[0],i)));$('pre').onchange=e=>{const p=PRE[e.target.value];if(!p)return;M.l=0;M.r=p[1];M.h=p[2];shape(true);e.target.value=''};
+const setPlay=p=>{playing=p;$('play').textContent=p?'❚❚ Pause':'▶ Play';$('play').classList.toggle('on',p);info()};
+$('play').onclick=()=>setPlay(!playing);$('step').onclick=()=>{setPlay(false);if(!flying)advance(Math.max(1,Math.min(cap,Math.round(M.spd/60/dtp()))))};$('again').onclick=()=>{build();clearP()};$('fit').onclick=fit;
+['oC','oW','oD'].forEach(i=>$(i).onchange=()=>{dirty=true;$('leg').hidden=!$('oC').checked});$('oP').onchange=()=>clearP();
+$('theme').onclick=()=>{document.documentElement.dataset.theme=dark()?'light':'dark';colours()};new MutationObserver(colours).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',colours);
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY/.test(e.target.tagName)&&e.target.type!='checkbox'||$('dlg').open||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase(),b={' ':'play','.':'step',r:'again',f:'fit'}[k];if(b){e.preventDefault();$(b).click()}});
+
+/* ---------- canvas: drag handles, drag empty space to pan, wheel to zoom ---------- */
+const pos=e=>{const b=ui.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+function pick(p,r){if($('oW').checked&&Math.hypot(p[0]-PX-windAt(profZ())*ps(),p[1]-Z(profZ()))<r)return{k:'U',c:'ew-resize'};let best=null,d0=r;handles().forEach(h=>{const d=Math.hypot(p[0]-X(h.x),p[1]-Z(h.z));if(d<d0){d0=d;best=h}});return best}
+ui.onpointerdown=e=>{const p=pos(e),h=e.button==0&&pick(p,e.pointerType=='touch'?24:14);ui.setPointerCapture(e.pointerId);drag=h?{k:h.k,m:{...M},ps:ps()}:{k:'pan',p,ox,oy};if(!h)ui.style.cursor='grabbing';dirty=true};
+ui.onpointermove=e=>{const p=pos(e);mouse=e.pointerType=='touch'?null:p;dirty=true;
+  if(!drag){const h=pick(p,14);hot=h?.k||null;ui.style.cursor=h?.c||'grab';return}
+  if(drag.k=='pan'){ox=drag.ox+p[0]-drag.p[0];oy=drag.oy+p[1]-drag.p[1];clearP();return}
+  if(drag.k=='U'){setWind(Math.round((p[0]-PX)/drag.ps/Math.pow(profZ()/10,ALPHA)*2)/2);return}
+  const q=v=>Math.round(v*2)/2,mn=Math.max(.5,.15*M.h);if(drag.k=='h'||drag.k=='c')M.h=clamp(q(iz(p[1])),3,Math.min(150,.6*G.top));if(drag.k=='r'||drag.k=='c')M.r=Math.max(M.l+mn,q(ix(p[0])));if(drag.k=='l')M.l=Math.min(M.r-mn,q(ix(p[0])));
+  sim.setSolid(mask());drag.moved=1;fields()};
+const drop=()=>{const d=drag;drag=null;dirty=true;ui.style.cursor='grab';if(d?.moved)shape()};
+ui.onpointerup=drop;ui.onpointercancel=drop;ui.onpointerleave=()=>{mouse=null;dirty=true};ui.oncontextmenu=e=>e.preventDefault();
+ui.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e),k=clamp(Math.exp(-e.deltaY*.0015),.5,2),s=clamp(S*k,W/(60*M.h),60*H/M.h/10),f=s/S;ox=p[0]-(p[0]-ox)*f;oy=p[1]-(p[1]-oy)*f;S=s;clearP()},{passive:false});
+
+/* ---------- dialogs ---------- */
+const show=h=>{$('dlgB').innerHTML=h;if(!$('dlg').open)$('dlg').showModal()};
+$('bAbout').onclick=()=>show(`<h3>About Wind Pusher v0.1</h3><p>It shows wind flowing over a building, cut through from front to back. The air is simulated live, so the swirls behind the building form, break away and drift off as you watch.</p>
+<h4>What it can tell you</h4><ul><li>Where the air separates from the roof edge, speeds up over the top and turns back on itself behind the building.</li><li>How that pattern changes when you change the building’s height or width.</li></ul>
+<h4>Limits</h4><ul><li><b>It exaggerates.</b> The view treats the building as endlessly long, so air cannot escape round the sides. Expect a larger, more violent wake than a real building has.</li><li><b>It is not for design.</b> The grid is too coarse for full-scale turbulence near surfaces. Use it to compare and understand.</li><li>The incoming wind is steady, with no gusts. The gustiness you see is made by the building.</li></ul>
+<h4>Method</h4><p>Two-dimensional lattice Boltzmann method (D2Q9, two relaxation times, regularised) with a Smagorinsky large-eddy model. The wind follows a power law with exponent ${ALPHA}, typical of open country. The space is ${TALL} building heights tall, so the building always blocks the same share of it. “Settling” ends once the wind has crossed the space twice.</p>
+<h4>Controls</h4><p>Drag the round handles to reshape the building or change the wind. Drag empty space to move the view and scroll to zoom. Space plays and pauses, full stop steps, R restarts, F fits.</p>`);
+$('bChk').onclick=async()=>{show('<h3>Verification</h3><p>Running the checks…</p>');const was=playing;setPlay(false);await new Promise(r=>setTimeout(r,60));
+  try{const cpu=c=>new CpuSim(c),card=gpu&&(c=>new GpuSim(gpu.device,gpu.pipe,c)),r=await CHECKS.channel(card||cpu),pair=card?await CHECKS.pair(card,cpu):null;
+    const row=(n,e,g,ok)=>`<tr><td>${n}</td><td class="n">${e}</td><td class="n">${g}</td><td class="${ok?'ok':'bad'}">${ok?'✓ Pass':'✗ Fail'}</td></tr>`,px=u=>50+u*400,py=i=>190-(i+.5)/r.got.length*170;
+    show(`<h3>Verification</h3><p>These run the solver on this ${card?'graphics card':'processor'}, on cases where the right answer is known.</p><table><tr><th>Check</th><th style="text-align:right">Allowed</th><th style="text-align:right">Found</th><th>Result</th></tr>
+${row('Smooth flow between two walls: average difference from the exact solution','1%',(100*r.err).toFixed(3)+'%',r.err<.01)}${row('The same flow: peak speed ÷ exact peak','0.99 to 1.01',r.peak.toFixed(4),Math.abs(r.peak-1)<.01)}
+${pair==null?'':row('Graphics card against processor, wind past a block: largest difference, as a share of wind speed','1%',(100*pair).toFixed(3)+'%',pair<.01)}</table>
+<h4>Speed between the walls</h4><svg viewBox="0 0 500 230" role="img" aria-label="Computed speeds lie on the exact curve"><path d="M50 20V190H460" fill="none" stroke="var(--mut)"/><path d="${r.exact.map((u,i)=>(i?'L':'M')+px(u).toFixed(1)+' '+py(i).toFixed(1)).join('')}" fill="none" stroke="var(--neon2)" stroke-width="2"/>${r.got.map((u,i)=>i%2?'':`<circle cx="${px(u).toFixed(1)}" cy="${py(i).toFixed(1)}" r="4" fill="var(--neon3)" stroke="var(--panel)" stroke-width="1.5"/>`).join('')}
+<g fill="var(--mut)" font-size="12"><text x="50" y="207" text-anchor="middle">0</text><text x="450" y="207" text-anchor="middle">1</text><text x="250" y="224" text-anchor="middle">Speed ÷ exact peak speed</text><text x="42" y="190" text-anchor="end">wall</text><text x="42" y="28" text-anchor="end">wall</text></g><g font-size="12" fill="var(--ink)"><path d="M70 60h24" stroke="var(--neon2)" stroke-width="2"/><text x="100" y="64">Exact</text><circle cx="82" cy="80" r="4" fill="var(--neon3)"/><text x="100" y="84">Computed</text></g></svg>
+<p>These show the solver is working correctly. They do not show that flow past a real building is right; checks against published building and block measurements come in later versions.</p>`)}
+  catch(e){show('<h3>Verification</h3><p class="bad">The checks could not run.</p>');console.error(e)}setPlay(was)};
+
+/* ---------- start ---------- */
+async function start(d){Object.assign(M,d?.M||{});let why='';
+  const g=/[?&]cpu/.test(location.search)?{why:'asked for by the page address'}:await GpuSim.device();
+  if(g.device){try{g.pipe=await GpuSim.pipeline(g.device);gpu=g;devText='Graphics card (WebGPU'+(g.name?', '+g.name:'')+')';
+      g.device.lost.then(i=>{if(i.reason=='destroyed')return;gpu=null;sim=null;M.ql=16;devText='Processor (the graphics card stopped responding)';flying=0;build();clearP();fields();toast('The graphics card stopped responding, so the app switched to the processor.')})}
+    catch(e){why=e.message;console.error(e)}}else why=g.why;
+  if(!gpu){M.ql=16;devText='Processor only: '+why;toast('Running on the processor, with a coarser grid: '+why+'.')}
+  lim();colours();build();size();new ResizeObserver(size).observe(wrap);fields();if(innerWidth<761)$('info').open=false;info();requestAnimationFrame(t=>{last=rT=t;loop(t)})}
+window.claude?.hot?.snapshot(()=>({M}));
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
+}
+</script>
+</body></html>
