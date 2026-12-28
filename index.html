@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>Wind Pusher v1.4 – Good Vibrations</title>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>Wind Pusher v1.4.1 – Quick Off the Mark</title>
 <meta name="claude:search" content="Interactive wind flow simulator. Shows air moving live over buildings (section) or around them (plan), for one building or groups of up to 12, including round towers, domes and street canyons. Buildings can be porous (fences, screens) or have a surface roughness. A building can move in the wind on springs, with its own natural frequency, mass and damping. Small parts such as flues get a finer grid. The tunnel's edges, ground shape and wind profile can be changed. A building can move in the wind on springs, with its own natural frequency, mass and damping. Small parts such as flues get a finer grid. The tunnel's edges, ground shape and wind profile can be changed. A building can move in the wind on springs, with its own natural frequency, mass and damping. Small parts such as flues get a finer grid. The tunnel's edges, ground shape and wind profile can be changed. A building can move in the wind on springs, with its own natural frequency, mass and damping. Small parts such as flues get a finer grid. The tunnel's edges, ground shape and wind profile can be changed. A building can move in the wind on springs, with its own natural frequency, mass and damping. Small parts such as flues get a finer grid. The tunnel's edges, ground shape and wind profile can be changed. A building can move in the wind on springs, with its own natural frequency, mass and damping. Small parts such as flues get a finer grid. The tunnel's edges, ground shape and wind profile can be changed. A building can move in the wind on springs, with its own natural frequency, mass and damping. Small parts such as flues get a finer grid. The tunnel's edges, ground shape and wind profile can be changed. A building can move in the wind on springs, with its own natural frequency, mass and damping. Small parts such as flues get a finer grid. The tunnel's edges, ground shape and wind profile can be changed. A building can move in the wind on springs, with its own natural frequency, mass and damping. Small parts such as flues get a finer grid. The tunnel's edges, ground shape and wind profile can be changed. A building can move in the wind on springs, with its own natural frequency, mass and damping. Small parts such as flues get a finer grid. The tunnel's edges, ground shape and wind profile can be changed. A building can move in the wind on springs, with its own natural frequency, mass and damping. Small parts such as flues get a finer grid. The tunnel's edges, ground shape and wind profile can be changed. A building can move in the wind on springs, with its own natural frequency, mass and damping. Small parts such as flues get a finer grid. The tunnel's edges, ground shape and wind profile can be changed. A building can move in the wind on springs, with its own natural frequency, mass and damping. Small parts such as flues get a finer grid. The tunnel's edges, ground shape and wind profile can be changed. Draws with a snapping grid, fillets, arcs and curves, and shows scaled pressure diagrams on the faces. Compare wind loads with a baseline or the Eurocode, sweep a parameter, see the vortex shedding frequency, add notes and dimensions, and make A4 calculation sheet reports. Explains the lattice Boltzmann method. Dark neon violet engineering tool, a small CFD or virtual wind tunnel app in the style of Frame Pusher.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
@@ -79,7 +79,7 @@ dialog.wide{width:min(900px,calc(100% - 24px))}dialog h5{margin:14px 0 6px;font-
 .vd{border-left:3px solid var(--neon2);padding:6px 10px;background:color-mix(in srgb,var(--neon2) 9%,transparent)}.vd.warn{border-color:var(--neon3);background:color-mix(in srgb,var(--neon3) 10%,transparent)}#tools textarea{width:100%;font:12px/1.4 ui-monospace,monospace}#mc{width:100%}[hidden]{display:none!important}
 </style></head>
 <body data-view="S">
-<nav id="top"><a href="https://ankacha.github.io/" title="Home (ankacha.github.io)" aria-label="Home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h5v-5.5h3V20h5V9.5"/></svg></a><h1>Wind Pusher</h1><small>v1.4</small>
+<nav id="top"><a href="https://ankacha.github.io/" title="Home (ankacha.github.io)" aria-label="Home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h5v-5.5h3V20h5V9.5"/></svg></a><h1>Wind Pusher</h1><small>v1.4.1</small>
 <button id="bEx">Examples</button><button id="bOpen">Open</button><button id="bSave">Save</button><button id="bRep">⎙ Report</button>
 <button id="bFreq">∿ Natural frequency</button><button id="bChk">✓ Verification</button><button id="bHow">How it works</button><button id="bGuide">Guide</button><button id="bLim">Limits</button><button id="bAbout">About &amp; changelog</button>
 <button id="theme" aria-label="Switch between light and dark" title="Light / dark"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button></nav>
@@ -244,7 +244,7 @@ function startFlow(c){const{nx,ny,prof}=c,solid=c.move?c.solid.map((v,k)=>v||+(c
     let a=.5*(q[n+m]-q[n]+q[n+m+1]-q[n+1]),b=-.5*(q[n+1]-q[n]+q[n+m+1]-q[n+m]);const s=Math.hypot(a,b);if(s>top){a*=top/s;b*=top/s}
     u[k]=a;v[k]=b;r[k]=1+1.5*(prof[y]*prof[y]-a*a-b*b)}
   return{u,v,r}}
-function initialF(c){const n=c.nx*c.ny,f=new Float32Array(9*n),s=c.still||c.periodic?null:startFlow(c);
+function initialF(c){const n=c.nx*c.ny,f=new Float32Array(9*n),s=c.still||c.periodic?null:c.start||startFlow(c);
   for(let k=0;k<n;k++)for(let i=0;i<9;i++)f[i*n+k]=!s||c.solid[k]?WT[i]:feq(i,s.r[k],s.u[k],s.v[k]);
   return f}
 /* per-column and per-row settings in one list: wind profile (ny) | relaxation time (nx) | inflow layer (nx) | outflow layer (nx) | side layers (ny) */
@@ -539,7 +539,7 @@ const EC=(()=>{
 {
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const ULAT=.1,CS=.17/16,NU=.005/16,AIR=1.226;                       // lattice speed at the tunnel edge, eddy size and viscosity per cell of detail (fixed in metres, so loads do not depend on the grid), air density in kg/m³ (UK National Annex)
-const SETTLE=30,ENOUGH=60;                                      // in "turnovers": the time wind takes to travel one building size
+const SETTLE=30,ENOUGH=60,WARM=4;                                      // in "turnovers": the time wind takes to travel one building size
 const TERRAIN=[[.003,'Open sea or lake shore'],[.05,'Open country'],[.3,'Suburbs or woodland'],[1,'Town centre']];
 const box=(w,h)=>[[-w/2,0],[w/2,0],[w/2,h],[-w/2,h]],slab=(w,d)=>[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]];
 /* round shapes are many-sided; the second number says how many sides make one strip in the loads table */
@@ -639,7 +639,7 @@ P:[
    b = the buildings in the view, each {p: corners, o: 0, or the number of corners per face on a round one}; k = the selected one, whose loads are shown.
    S = Section: x along the wind, y up.  P = Plan: x along the wind, y across it. turn = degrees (Plan) or 0 / 180 (Section) */
 const TUN0=()=>({S:{up:5,down:12,top:7,edge:'open',shape:'flat',lo:null,hi:null,floor:'rough',prof:'log',pw:.16,tab:[[0,.4],[5,.85],[10,1],[30,1.25],[100,1.5]]},P:{up:5,down:12,top:4,edge:'open',shape:'flat',lo:null,hi:null}});
-const M={view:'S',S:{b:PRE.S[0].b,k:0,turn:0,name:PRE.S[0].n},P:{b:PRE.P[0].b,k:0,turn:0,name:PRE.P[0].n,h:30},len:30,U:10,z0:.05,lvl:10,ql:32,spd:4,map:'speed',avg:false,probes:{S:[],P:[]},ann:{S:[],P:[]},base:{},fn:0,pd:{show:'avg',all:true,unit:'Pa',sc:0},ec:{vmap:22,alt:50,dir:-1,shore:50,town:false,into:2,hdis:0,damp:0,qp:0,set:false},tun:TUN0(),parts:8,mag:0};
+const M={view:'S',S:{b:PRE.S[0].b,k:0,turn:0,name:PRE.S[0].n},P:{b:PRE.P[0].b,k:0,turn:0,name:PRE.P[0].n,h:30},len:30,U:10,z0:.05,lvl:10,ql:32,spd:4,map:'speed',avg:false,probes:{S:[],P:[]},ann:{S:[],P:[]},base:{},fn:0,pd:{show:'avg',all:true,unit:'Pa',sc:0},ec:{vmap:22,alt:50,dir:-1,shore:50,town:false,into:2,hdis:0,damp:0,qp:0,set:false},tun:TUN0(),parts:6,mag:0};
 const V=()=>M[M.view],plan=()=>M.view=='P',cur=()=>V().b[V().k],every=()=>V().b.flatMap(b=>b.p),many=()=>V().b.length>1,letter=k=>String.fromCharCode(65+k),MAXB=12;
 /* wind profile: relative speed at height z above the ground. Logarithmic by default; M.U is the speed 10 m above the ground here */
 const lawOf={log:z=>Math.log((Math.max(z,0)+M.z0)/M.z0),flat:z=>z>0?1:0,power:z=>Math.max(z,0)**M.tun.S.pw,table:z=>z>0?lineAt(M.tun.S.tab,z):0},law=z=>lawOf[M.tun.S.prof](z),windAt=z=>M.U*law(z)/(M.tun.S.prof=='table'?1:law(10));
@@ -680,20 +680,26 @@ function split(info,wall,vel,body){const L=G.L,more=slideLinks(sim.c,L.at,info,w
 /* sizes of one building as the wind meets it; uS = lattice wind speed used for its coefficients */
 function geo(k){const b=bounds(V().b[k].p.map(T)),w=b.x1-b.x0,h=b.y1-(plan()||b.y0>.01?b.y0:0),z=b.y1;return{b,w,h,z,uS:plan()?G.ul:G.ul*law(z)/law(G.zt)}}   // h = its own height or width; z = height of its top, where its reference speed is taken
 const own=()=>Object.assign(G,{g:geo(V().k)},(({w,h,z,uS})=>({w,h,z,ref:h,uS}))(geo(V().k)));
-function build(){gen++;const b=bounds(every().map(T)),w=b.x1-b.x0,R=sizeR(),g=gridFor(b,R),dx=g.dx,t=tn();
-  G={dx,R,W:w,nx:g.nx,ny:g.ny,x0:g.x0,q:g.q,up:g.up,fine:g.fine,small:g.small,mk:-1};G.y0=plan()?(b.y0+b.y1)/2-G.ny*dx/2:-g.deep*dx;G.top=G.y0+G.ny*dx;const z0=zi();G.zt=G.top-z0;
+/* A grid refined for a small part starts on a coarse grid, which clears the start-up flow perhaps a hundred times faster. That flow is then carried over
+   to the fine grid (from), which only has to settle the detail round the part for the last few turnovers */
+function build(from){gen++;const b=bounds(every().map(T)),w=b.x1-b.x0,R=sizeR(),f=gridFor(b,R),t=tn();let g=f;const quick=f.fine&&!from&&f.q>24;if(quick){const dx=R/16,k=f.dx/dx;g={...f,dx,q:16,nx:Math.ceil(f.nx*k/16)*16,ny:2*Math.round(f.ny*k/2),deep:Math.round(f.deep*k)}}const dx=g.dx;
+  G={dx,R,W:w,nx:g.nx,ny:g.ny,x0:g.x0,q:g.q,up:g.up,fine:g.fine,quick,small:g.small,mk:-1};G.y0=plan()?(b.y0+b.y1)/2-G.ny*dx/2:-g.deep*dx;G.top=G.y0+G.ny*dx;const z0=zi();G.zt=G.top-z0;
   const ul=G.ul=ULAT*squeeze(G.x0,G.x0+G.nx*dx,G.y0,G.top);                       // lattice wind speed
   const prof=new Float32Array(G.ny),ya=t.lo?lineAt(t.lo,G.x0):-1e9,yb=t.hi?lineAt(t.hi,G.x0):1e9;for(let y=0;y<G.ny;y++){const Y=G.y0+(y+.5)*dx;prof[y]=Y<ya||Y>yb?0:plan()?ul:ul*law(Y-z0)/law(G.zt)}
   G.uR=plan()?ul:ul*law(R)/law(G.zt);                                    // lattice wind speed at the tallest roof
-  own();live2=null;
+  own();live2=null;busy=over=0;if(gpu)cap=6;
   /* a grid refined for a small part keeps thin air and small eddies, as the Fast grid does: otherwise the part would be too sluggish to shed vortices */
-  G.tau=.5+(g.fine?NU*16:NU*M.ql)+.01*fails;const c={nx:G.nx,ny:G.ny,tau0:G.tau,cs:g.fine?CS*16:CS*M.ql,prof,solid:mask(),mat:G.mat,edge:plan()?{wall:'walls',wrap:'wrap'}[t.edge]||'open':t.edge=='wall'?'lid':'ground',slip:t.edge=='slip',float:g.fine,drag:plan()||t.floor=='smooth'?0:Math.min(.1,(.4/lawOf.log(.5*dx))**2),nudge:plan()?.3:0},mk=movK();
+  G.tau=.5+(g.fine?NU*16:NU*M.ql)+.01*fails;const c={nx:G.nx,ny:G.ny,tau0:G.tau,cs:g.fine?CS*16:CS*M.ql,prof,solid:mask(),mat:G.mat,edge:plan()?{wall:'walls',wrap:'wrap'}[t.edge]||'open':t.edge=='wall'?'lid':'ground',slip:t.edge=='slip',float:g.fine,drag:plan()||t.floor=='smooth'?0:Math.min(.1,(.4/lawOf.log(.5*dx))**2),nudge:plan()?.3:0},mk=quick?-1:movK();if(from)c.start=carry(from);
   if(mk>=0)c.move=moveCfg(mk);
-  if(mk<0&&!c.solid.some((v,i)=>v&&G.own[i]!=255)&&!G.por.length)toast('The building is too thin for this grid. Choose a finer detail or make it thicker.');
+  if(!quick&&mk<0&&!c.solid.some((v,i)=>v&&G.own[i]!=255)&&!G.por.length)toast('The building is too thin for this grid. Choose a finer detail or make it thicker.');
   if(gpu)sim?sim.load(c):sim=new GpuSim(gpu.device,gpu.pipe,c);else sim=new CpuSim(c);links();
-  img=new ImageData(G.nx,G.ny);off.width=G.nx;off.height=G.ny;live=null;want=0;settle();seed();
+  img=new ImageData(G.nx,G.ny);off.width=G.nx;off.height=G.ny;live=null;want=0;settle(from?SETTLE-WARM:0);if(!from)seed();
   $('iGrid').textContent=G.nx+' × '+G.ny+' cells of '+(dx<.0095?(dx*1e3).toFixed(1)+' mm':dx<1?(dx*100).toFixed(dx<.095?1:0)+' cm':dx.toFixed(1)+' m');
-  const n=G.small<1e8?G.small/dx:0;$('pNote').textContent=n?`Now ${n<4?n.toFixed(1):Math.round(n)} cells across the thinnest small part.`+(n<3?' That is too coarse for its own loads. Draw only the nearby piece of the building, or study the part on its own.':''):'';$('pNote').hidden=!n}
+  if(quick)$('iGrid').textContent+=' (quick start)';const n=G.small<1e8?G.small/f.dx:0;$('pNote').textContent=n?`Now ${n<4?n.toFixed(1):Math.round(n)} cells across the thinnest small part.`+(n<3?' That is too coarse for its own loads. Draw only the nearby piece of the building, or study the part on its own.':''):'';$('pNote').hidden=!n}
+/* the flow on another grid, read off at the cells of this one. Cells inside walls there are left out */
+function carry(o){const n=G.nx*G.ny,u=new Float32Array(n),v=new Float32Array(n),r=new Float32Array(n).fill(1),N=o.nx*o.ny,k=G.ul/o.ul,k2=k*k;for(let y=0;y<G.ny;y++){const Y=clamp((G.y0+(y+.5)*G.dx-o.y0)/o.dx-.5,0,o.ny-1.001),b=Y|0,g=Y-b;for(let x=0;x<G.nx;x++){const X=clamp((G.x0+(x+.5)*G.dx-o.x0)/o.dx-.5,0,o.nx-1.001),a=X|0,f=X-a,c=b*o.nx+a;let W=0,p=0,q=0,d=0;
+    for(const[j,w]of[[c,(1-f)*(1-g)],[c+1,f*(1-g)],[c+o.nx,(1-f)*g],[c+o.nx+1,f*g]])if(!o.solid[j]){W+=w;p+=w*o.vel[2*j];q+=w*o.vel[2*j+1];d+=w*(o.vel[2*N+j]-1)}if(W>1e-3){const i=y*G.nx+x;u[i]=p/W*k;v[i]=q/W*k;r[i]=1+d/W*k2}}}return{u,v,r}}
+const promote=()=>build({nx:G.nx,ny:G.ny,x0:G.x0,y0:G.y0,dx:G.dx,ul:G.ul,vel:live,solid:sim.c.solid});
 const toMS=()=>(plan()?windAt(M.lvl):windAt(G.zt))/G.ul;                    // lattice speed -> m/s
 const dtp=()=>G.dx/toMS();                                                   // seconds of real time in one step
 const toPa=()=>AIR*toMS()**2/3;                                              // (density - 1) -> pressure in Pa
@@ -701,8 +707,8 @@ const turnover=()=>G.R/G.dx/G.uR;                                            // 
 
 /* ---------- averages: start once the flow has settled, restart after any change to the building or ground ---------- */
 let run=0,A=null;
-function settle(){run=0;mean=null;TR.t=[];TR.b=V().b.map(()=>({a:[],b:[]}));TR.mv={x:[],y:[]};G.free=false;remove2();A={n:0,mv:[[],[]],sum:new Float64Array(3*G.nx*G.ny),b:V().b.map(()=>({fx:[],fy:[],m:[]})),w:[],pb:new Float64Array(G.P.n),face:new Float64Array(2*G.L.w.length)};term.t=performance.now();dirty=true}
-const settled=()=>run/turnover()>=SETTLE,done=()=>A.n/turnover()/ENOUGH;
+function settle(t=0){run=t*turnover();mean=null;TR.t=[];TR.b=V().b.map(()=>({a:[],b:[]}));TR.mv={x:[],y:[]};G.free=false;remove2();A={n:0,mv:[[],[]],sum:new Float64Array(3*G.nx*G.ny),b:V().b.map(()=>({fx:[],fy:[],m:[]})),w:[],pb:new Float64Array(G.P.n),face:new Float64Array(2*G.L.w.length)};term.t=performance.now();dirty=true}
+const settled=()=>run/turnover()>=SETTLE,enough=()=>G?.fine?ENOUGH/2:ENOUGH,done=()=>A.n/turnover()/enough();
 function record(o,m){run+=m;if(o.links!=G.L.at)return;if(G.mk>=0&&o.body){const d=live2=[o.body[0],o.body[1]];TR.mv.x.push(d[0]*G.dx);TR.mv.y.push(d[1]*G.dx);if(!(Math.hypot(...d)<G.reach-2)){toast('The swing grew too large to follow, so the building was brought back to rest. Raise its mass, damping or stiffness.');build();return}}const f=split(G.L.info,o.wall,o.vel,o.body),pb=G.P.live=binsOf(o.vel);trace(f);if(!settled())return;if(G.mk>=0){if(!G.free){G.free=true;remove2();return}A.mv[0].push(live2[0]*G.dx);A.mv[1].push(live2[1]*G.dx)}const s=A.sum,v=o.vel;for(let i=0;i<s.length;i++)s[i]+=m*v[i];A.n+=m;
   f.b.forEach((q,k)=>{for(const i in q)A.b[k][i].push(q[i])});A.w.push(m);for(let i=0;i<f.face.length;i++)A.face[i]+=m*f.face[i];for(let i=0;i<pb.length;i++)A.pb[i]+=m*pb[i]}
 /* average, peak and ± (95%, from 8 consecutive blocks) of a recorded load */
@@ -816,14 +822,18 @@ function chip(){const c=$('chip'),hit=mouse&&!drag&&!draft&&tool=='V'&&pdHit(mou
   c.style.left=clamp(mouse[0]+16,4,Math.max(4,W-c.offsetWidth-6))+'px';c.style.top=clamp(mouse[1]+18,4,H-34)+'px'}
 
 /* ---------- main loop ---------- */
-let pT=0,last=0,rT=0,rS=0,uiT=0;
-async function advance(m){const g=gen,t=performance.now();flying++;try{sim.step(m);const o=await sim.read();if(g!=gen||!o)return;live=o.vel;rS+=m*dtp();peak=scan(live);if(!(peak<.75)){unstable();return}
-    record(o,m);if(A.n&&(M.avg||!mean)){mean=mean||new Float32Array(A.sum.length);for(let i=0;i<mean.length;i++)mean[i]=A.sum[i]/A.n}
-    paint();moveParticles(m);dirty=true;
-    const ms=performance.now()-t;if(sim.kind=='gpu')cap=clamp(ms>45?cap*.8:ms<28?cap+2:cap,2,160)|0;else cap=clamp(Math.round(m*13/Math.max(ms,.5)),1,40)}
+let busy=0,over=0,doneAt=0,pT=0,last=0,rT=0,rS=0,uiT=0;
+/* Batch size on the graphics card. busy = its time for one step, measured from when each batch could start to when it ended; over = time spent copying,
+   averaging and drawing per batch. Batches are long enough that most of the time goes on the flow, however large the grid is */
+const batch=()=>clamp(Math.round(Math.min(220,Math.max(settled()?26:50,2.5*over))/Math.max(busy,.002)),2,settled()?Math.max(8,G.small<1e8?1.2*G.small/G.dx/G.ul:.5*turnover()):3000);
+async function advance(m){const g=gen,t=performance.now();flying++;try{sim.step(m);const gp=sim.kind=='gpu';if(gp)sim.d.queue.onSubmittedWorkDone().then(()=>{const e=performance.now(),b=(e-Math.max(t,doneAt))/m;doneAt=e;if(g==gen&&b>0){const c=busy?Math.min(b,4*busy):b;busy=busy?busy+(c<busy?.4:.12)*(c-busy):b}},()=>{});
+    const o=await sim.read();if(g!=gen||!o)return;const t1=performance.now();live=o.vel;rS+=m*dtp();peak=scan(live);if(!(peak<.75)){unstable();return}
+    record(o,m);if(g!=gen)return;if(G.quick&&run/turnover()>=SETTLE-WARM){promote();return}if(A.n&&(M.avg||!mean)){mean=mean||new Float32Array(A.sum.length);for(let i=0;i<mean.length;i++)mean[i]=A.sum[i]/A.n}
+    paint();moveParticles(Math.min(m,400));dirty=true;
+    const e=performance.now();if(gp){over=over?over+.2*(e-t1-over):e-t1;cap=batch()}else cap=clamp(Math.round(m*(settled()?13:40)/Math.max(e-t,.5)),1,60)}
   finally{flying--}}
 function loop(t){const dt=clamp((t-last)/1e3,0,.05);last=t;
-  if(sim){if(playing&&!document.hidden){want=M.spd&&!sw?.on?Math.min(want+dt*M.spd/dtp(),2*cap):2*cap;const m=Math.min(want|0,cap);if(m>0&&flying<(sim.kind=='gpu'?2:1)){want-=m;advance(m)}}
+  if(sim){if(playing&&!document.hidden){want=M.spd&&!sw?.on&&settled()?Math.min(want+dt*M.spd/dtp(),2*cap):2*cap;const m=Math.min(want|0,cap);if(m>0&&flying<(sim.kind=='gpu'?2:1)){want-=m;advance(m)}}
     if(dirty){const gt='Grid '+gridStep()+' m';if($('gro').textContent!=gt){$('gro').textContent=gt;$('gro').title='A stronger line every '+5*gridStep()+' m. Zoom to change the spacing.'}drawField();drawUI();chip();popRead();dirty=false}terminal(t);if(t-pT>120){pT=t;drawPush();drawMov()}
     if(t-uiT>400){sweepTick();const s=(t-rT)/1e3;if(playing&&s>0&&s<3)rate=rate*.5+.5*rS/s;rS=0;rT=t;uiT=t;info()}}
   requestAnimationFrame(loop)}
@@ -832,10 +842,12 @@ const term={t:0,s:''},LINE='SIMULATION SETTLING';
 function terminal(t){const e=$('term'),p=run/turnover()/SETTLE,show=p<1&&$('oS').checked&&!draft&&tool!='Q'&&!drag?.moved&&!/[vs]/.test(pickd?.t);   // out of the way while a shape is being drawn or changed
   if(e.hidden==show)e.hidden=!show;if(!show)return;
   const n=clamp((t-term.t)/32|0,0,LINE.length),bar=Math.floor(p*20),s=n+'|'+bar+'|'+Math.floor(p*100)+playing;if(s==term.s)return;term.s=s;
-  $('t1').textContent=LINE.slice(0,n);$('t1').parentNode.classList.toggle('blink',n==LINE.length&&playing);$('t2').textContent='['+'█'.repeat(bar)+'░'.repeat(20-bar)+'] '+String(Math.floor(p*100)).padStart(3)+'%';$('t3').textContent=playing?'clearing start-up flow, averages on hold':'paused'}
+  $('t1').textContent=LINE.slice(0,n);$('t1').parentNode.classList.toggle('blink',n==LINE.length&&playing);$('t2').textContent='['+'█'.repeat(bar)+'░'.repeat(20-bar)+'] '+String(Math.floor(p*100)).padStart(3)+'%';$('t3').textContent=playing?G.quick?'quick start on a coarse grid':'clearing start-up flow, averages on hold':'paused'}
+/* playback speed in words: small parts move so fast that real time cannot be kept */
+const slow=r=>r>=.095?r.toFixed(1)+'× (as fast as it can)':'1/'+(+(1/r).toPrecision(2)).toLocaleString('en-GB')+' of real time (as fast as it can)';
 function info(){if(!G)return;const p=run/turnover()/SETTLE,ok=settled(),d=done();$('iFlow').textContent=ok?'Developed':'Settling, '+Math.floor(p*100)+'%';$('bar').firstElementChild.style.width=Math.min(100,(ok?d:p)*100)+'%';
   $('iAvg').textContent=!ok?'Start once settled':d<1?'Building up, '+Math.floor(d*100)+'%':'Ready';
-  $('iMax').textContent=live?(peak*toMS()).toFixed(1)+' m/s':'–';$('iRate').textContent=!playing?'Paused':rate>0?(M.spd&&!sw?.on&&rate>.95*M.spd?M.spd+'× real time':rate.toFixed(1)+'× (as fast as it can)'):'Starting';$('iDev').textContent=devText;$('mvd').hidden=!(G.mk>=0);movTable();table();ecTable();drawSpectrum();rpReady()}
+  $('iMax').textContent=live?(peak*toMS()).toFixed(1)+' m/s':'–';$('iRate').textContent=!playing?'Paused':rate>0?(M.spd&&!sw?.on&&rate>.95*M.spd?M.spd+'× real time':slow(rate)):'Starting';$('iDev').textContent=devText;$('mvd').hidden=!(G.mk>=0);movTable();table();ecTable();drawSpectrum();rpReady()}
 let tT=0;function toast(s){const e=$('toast');e.textContent=s;e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>e.hidden=true,6000)}
 
 /* ---------- loads panel ---------- */
@@ -926,7 +938,7 @@ $('bDup').onclick=()=>sw?.on||dupB();$('bDel').onclick=dropB;
 function roundOf(a,b){const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]),cx=(x0+x1)/2;if(x1-x0<.05||y1-y0<.05)return null;return!plan()&&y0<.01?dome(cx,x1-x0,y1):disc(cx,(y0+y1)/2,x1-x0,y1-y0)}
 function scale(a,b){const c=bounds(cur().p),m=(c.x0+c.x1)/2,n=plan()||c.y0>.01?(c.y0+c.y1)/2:0;setB(mapB(cur(),p=>[m+(p[0]-m)*a,n+(p[1]-n)*b],Math.min(a,b)))}
 function shape(refit){limits();fails=0;pickd=null;annPop();build();if(refit)fit();else clearP();fields();info();commit()}
-function setWind(u,end){M.U=clamp(u||10,1,40);if(G?.mk>=0)settle();fields();if(field())paint();if(end)commit()}
+function setWind(u,end){M.U=clamp(u||10,1,40);if(G?.mk>=0)settle(settled()?SETTLE-2*WARM:0);fields();if(field())paint();if(end)commit()}
 const span=()=>{const b=bounds(cur().p);return[b.x1-b.x0,b.y1-(plan()||b.y0>.01?b.y0:0)]};
 $('bh').onchange=e=>{const v=+e.target.value;if(v>0){scale(1,v/span()[1]);V().name='Edited shape';shape(true)}};$('bw').onchange=e=>{const v=+e.target.value;if(v>0){scale(v/span()[0],1);V().name='Edited shape';shape(true)}};
 $('ws').onchange=e=>setWind(+e.target.value,1);$('wr').oninput=e=>setWind(+e.target.value);$('wr').onchange=e=>setWind(+e.target.value,1);$('lv').onchange=e=>{M.lvl=clamp(+e.target.value||10,2,150);setWind(M.U,1)};
@@ -994,7 +1006,7 @@ const PARTS=[[0,'Same grid as the building'],[6,'At least 6 cells across'],[8,'A
 const sizeR=(l=V().b)=>Math.max(...l.map(o=>{const q=bounds(o.p.map(T));return plan()?Math.max(q.y1-q.y0,(q.x1-q.x0)/2):q.y1}));
 function gridFor(b,R,list=V().b){const t=tn(),w=b.x1-b.x0,h=b.y1-(plan()?b.y0:0),d0=R/M.ql;let dx=d0,small=1e9;if(M.parts)for(const o of list){const q=bounds(o.p.map(T)),a=q.x1-q.x0,c=q.y1-q.y0,mx=Math.max(a,c),mn=Math.min(a,c),up=mx>2.5*mn;if(!o.part&&mx>=5*d0&&!(!o.por&&mn<1.2*d0))continue;dx=Math.min(dx,up?mn/Math.max(3,M.parts/2):mx/M.parts);small=Math.min(small,mn)}
   const deep=!plan()&&t.lo?-Math.min(0,...t.lo.map(p=>p[1])):0,cells=(dx,f,t,deep)=>{const q=dx==d0?M.ql:R/dx,g=(v,lo)=>Math.max(Math.min(v,lo),v*f);return{dx,q,up:g(t.up,2),down:g(t.down,3.5),nx:Math.ceil(((g(t.up,2)+g(t.down,3.5)+(plan()?0:1))*q+w/dx)/16)*16,ny:plan()?Math.max(Math.ceil((2*g(t.top,1.6)+1)*q-1e-6),Math.ceil((2*g(t.top,1.6)*q+h/dx)/16)*16):Math.ceil(g(t.top,2.6)*q-1e-6)+(t.lo?Math.ceil(deep/dx)+2:0),deep:t.lo&&!plan()?Math.ceil(deep/dx)+2:0,x0:b.x0-g(t.up,2)*R}};
-  const u=cells(d0,1,TUN0()[M.view],0),cap=Math.max(gpu?1.6e6:1.7e5,u.nx*u.ny);let g=cells(dx,1,t,deep);for(let f=.95;g.nx*g.ny>cap&&f>.3;f-=.05)g=cells(dx,f,t,deep);while(g.nx*g.ny>cap)g=cells(g.dx*1.04,.3,t,deep);
+  const u=cells(d0,1,TUN0()[M.view],0),cap=Math.max(gpu?9e5:1e5,u.nx*u.ny);let g=cells(dx,1,t,deep);for(let f=.95;g.nx*g.ny>cap&&f>.3;f-=.05)g=cells(dx,f,t,deep);while(g.nx*g.ny>cap)g=cells(g.dx*1.04,.3,t,deep);
   g.ny+=g.ny&1;g.fine=g.dx<d0*.999;g.small=small;return g}
 /* narrowest open height of the tunnel over that at the inlet: a tunnel that narrows is run slower so that the air stays well below the speed of sound */
 function squeeze(x0,x1,y0,y1){const t=tn();if(!t.lo&&!t.hi)return 1;const B=V().b.filter(o=>!o.por).map(o=>bounds(o.p.map(T))),o=x=>Math.max(.01,Math.min(y1,t.hi?lineAt(t.hi,x):1e9)-Math.max(y0,t.lo?lineAt(t.lo,x):-1e9)-B.reduce((s,b)=>s+(x>=b.x0-1&&x<=b.x1+1?b.y1-b.y0:0),0)),a=o(x0);let m=1;for(let i=0;i<=200;i++)m=Math.min(m,o(x0+(x1-x0)*i/200)/a);return m>.8?1:Math.max(.3,m)}
@@ -1087,7 +1099,7 @@ ${num('d','Outside diameter','mm',20,5000,10)}<div id="f_g">${num('gap','Gap to 
   if(!P)$('f_kind').value=FL.kind;$('f_face').value=[...$('f_face').options].some(o=>o.value==FL.face)?FL.face:'down';const upd=()=>{for(const[k,a,b]of[['d',20,5000],['gap',0,5000],['h',.1,60],['at',2,98]]){const v=+$('f_'+k).value;if($('f_'+k).value!==''&&Number.isFinite(v))FL[k]=clamp(v,a,b)}FL.kind=P?'end':$('f_kind').value;FL.face=$('f_face').value;FL.mov=$('f_mov').checked;const u=FL.kind=='up';$('f_fr').hidden=$('f_g').hidden=u;$('f_hh').hidden=!u;
     const o=flueShape();let t='';if(o){const all=V().b.concat([o]),g=gridFor(bounds(all.flatMap(q=>q.p.map(T))),sizeR(all),all),n=FL.d/1e3/g.dx;t=`About ${n<3?n.toFixed(1):Math.round(n)} cells across the part, on a grid of about ${(g.nx*g.ny/1e6).toFixed(2)} million cells.`+(n<5?' <b>That is too coarse for its own loads.</b> Draw only the nearby piece of the building, or study the flue on its own.':'')+(FL.gap/1e3<2*g.dx&&!u&&FL.gap>0?' The gap is only one or two cells wide, so air passes through it less easily than in reality.':'')}$('f_n').innerHTML=t};
   $('dlgB').querySelectorAll('input,select').forEach(i=>i.oninput=upd);upd();
-  $('f_ok').onclick=()=>{upd();const o=flueShape();if(!o){$('f_n').innerHTML='<b>There is no wall at that position. Change the position.</b>';return}const nm=V().name,h0=hi;if(!M.parts)M.parts=8;if(FL.mov)V().b=V().b.map(q=>({...q,mov:undefined}));$('dlg').close();if(!addB(o))return;if(FL.mov)setMov({});V().name=(nm+' with a flue').slice(0,60);zoomTo(geo(V().k).b);fields();hist.length=h0+1;hi=h0;commit();toast('Flue added, and the view is zoomed to it. Press F to see the whole building.')}};
+  $('f_ok').onclick=()=>{upd();const o=flueShape();if(!o){$('f_n').innerHTML='<b>There is no wall at that position. Change the position.</b>';return}const nm=V().name,h0=hi;if(!M.parts)M.parts=6;if(FL.mov)V().b=V().b.map(q=>({...q,mov:undefined}));$('dlg').close();if(!addB(o))return;if(FL.mov)setMov({});V().name=(nm+' with a flue').slice(0,60);zoomTo(geo(V().k).b);fields();hist.length=h0+1;hi=h0;commit();toast('Flue added, and the view is zoomed to it. Press F to see the whole building.')}};
 
 /* ---------- natural frequency check: hand methods, critical wind speed, and setting the case up ---------- */
 const MATL={steel:['Carbon steel',210,7850],stain:['Stainless steel',200,7900],alu:['Aluminium',70,2700],conc:['Concrete',33,2500]};
@@ -1247,7 +1259,7 @@ function sweepNext(){const pick=sw.rows.length?0:cur().mov?3:0;if(pick)sw.show=3
 function sweepTick(){if(!sw?.on)return;const mr=G.mk==V().k&&movRows();if(done()>=1&&(!(G.mk>=0)||done()>=5||done()>=1.5&&mr?.steady)){const l=loads(),q=qref()/1e3,r=rhythm();if(!l)return;const b=span();sw.rows.push({v:sw.k=='z'?sw.vals[sw.rows.length]:sw.k=='h'?b[1]:sw.k=='w'?b[0]:sw.k=='o'?cur().por||0:sw.vals[sw.rows.length],l:l.map(o=>({n:o.n,u:o.u,a:o.c*q*o.size,pm:o.pm*q*o.size,pk:o.pk*q*o.size,c:o.c})).concat(mr?[mr.s1&&[plan()?'Swing across the wind':'Swing up and down',mr.s1],['Swing along the wind',mr.s0]].filter(Boolean).map(([n,z])=>({n,u:'mm',a:z.amp*1e3,pm:0,pk:z.pk*1e3,c:z.amp/scr(cur(),V().k).b})):[]),f:regular(r)?r.f/(turnover()*dtp()):null});
     if(sw.rows.length==sw.vals.length){sweepEnd('Sweep finished. Your building is back as it was.');return}sweepNext()}sweepProgress()}
 function sweepEnd(s){sw.on=false;$('tools').inert=false;Object.assign(M,JSON.parse(sw.keep));shape(true);sweepDraw();toast(s)}
-const sweepProgress=()=>{$('sp').hidden=!sw?.on;if(sw?.on)$('sp').textContent=`Case ${sw.rows.length+1} of ${sw.vals.length}, ${Math.floor(Math.min(99,100*(run/turnover())/(SETTLE+ENOUGH)))}%. Editing is off until it ends.`;$('sgo').textContent=sw?.on?'Stop':'Run sweep'};
+const sweepProgress=()=>{$('sp').hidden=!sw?.on;if(sw?.on)$('sp').textContent=`Case ${sw.rows.length+1} of ${sw.vals.length}, ${Math.floor(Math.min(99,100*(run/turnover())/(SETTLE+enough())))}%. Editing is off until it ends.`;$('sgo').textContent=sw?.on?'Stop':'Run sweep'};
 const svName=v=>sw.k=='z'?TERRAIN.find(t=>t[0]==v)[1]:(+(+v).toPrecision(4))+(sw.u=='°'?'':' ')+sw.u;
 /* load against the parameter, with its ± range */
 function sweepChart(i,w=290,h=170,ink='var(--ink)',mut='var(--mut)',line='var(--line)',c='var(--neon3)'){const r=sw.rows,z=sw.k=='z',xs=r.map((o,j)=>z?j:o.v),v=r.map(o=>o.l[i]),lo0=Math.min(0,...v.map(o=>o.a-o.pm)),hi0=Math.max(0,...v.map(o=>o.a+o.pm)),st=nice((hi0-lo0||1)/4),lo=Math.floor(lo0/st)*st,hi=Math.ceil(hi0/st)*st||st,x0=xs[0],x1=xs.at(-1)==x0?x0+1:xs.at(-1),X=x=>44+(x-x0)/(x1-x0)*(w-62),Y=y=>10+(hi-y)/(hi-lo)*(h-46);let g='';
@@ -1415,7 +1427,7 @@ $('bGuide').onclick=guide;
 /* ---------- corners and sides of a building: fillets, arcs, curves ---------- */
 /* try a new outline for the selected building; false when it cannot be used */
 function useB(o,live){const w=area(o.p);if(!simple(o.p,1e-4)||w*area(cur().p)<0||!plan()&&o.p.some(v=>v[1]<-.01)||!fits(V().b.map((q,k)=>k==V().k?o:q)))return false;const v=V();v.b=v.b.map((q,k)=>k==v.k?o:q);if(!many())v.name='Edited shape';if(live){refresh();fields()}else{const k=pickd;shape();pickd=k;annPop()}return true}
-const refresh=()=>{if(movK()>=0||G.mk>=0){own();settle();return}sim.setSolid(mask(),G.mat);links();settle()};
+const refresh=()=>{if(movK()>=0||G.mk>=0||G.fine){own();settle();return}sim.setSolid(mask(),G.mat);links();settle()};
 const editPath=(f,live)=>{const P=pathOf(cur()).map(v=>({...v}));f(P);const o=plainPath(P)?{...cur(),path:undefined,q:undefined,o:0,p:P.map(v=>[v.x,v.y])}:mk(P,cur());if(!useB(o,live)){if(!live)toast('That does not fit this shape.');return false}return true};
 /* largest fillet radius or chamfer that fits at corner i */
 const maxF=(P,i)=>{const n=P.length,b=P[i],l=[[-1,-2],[1,1]].map(([d])=>{const q=P[(i+n+d)%n],x=q.x-b.x,y=q.y-b.y,m=Math.hypot(x,y)||1e-9;return{v:[x/m,y/m],m:m*(q.f>0?.5:.96)}}),h=Math.acos(clamp(l[0].v[0]*l[1].v[0]+l[0].v[1]*l[1].v[1],-1,1))/2;return Math.min(l[0].m,l[1].m)*(b.c?1:Math.tan(h))};
@@ -1493,8 +1505,14 @@ ui.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e),k=clamp(Math.e
 
 /* ---------- dialogs ---------- */
 const show=(h,wide)=>{$('dlg').classList.toggle('wide',!!wide);$('dlgB').innerHTML=h;if(!$('dlg').open){$('dlg').showModal();$('dlg').scrollTop=0}};
-const VER='1.4',VNAME='Good Vibrations';
-const CHANGELOG=[
+const VER='1.4.1',VNAME='Quick Off the Mark';
+const CHANGELOG=[['1.4.1','Quick Off the Mark',[
+'Speed: on fine grids, such as a flue beside a building, the graphics card spent most of its time waiting. The app copied and drew the flow so often that it did only two steps of simulation each time. It now does long runs of steps between drawings.',
+'Speed: small parts start on a coarse grid, which clears the start-up flow quickly. The flow is then carried over to the fine grid.',
+'Speed: settling now always runs as fast as it can. Before, it was held to the playback speed.',
+'Small parts: the usual detail is now 6 cells across instead of 8, on a grid of up to 0.9 million cells, and averages are ready after half as long. Choose a finer setting under “Small parts” when you have time.',
+'Playback: very slow playback now reads as a fraction of real time, not 0.0×.']],
+
 ['1.4','Good Vibrations',[
 'Movement: any building, flue or pipe can now move in the wind. Give it a natural frequency or a stiffness, a mass and a damping value, and it sways on springs. The air pushes it, and its movement changes the air. The drawing enlarges the movement so that you can see it, and says by how much. A new panel shows the swing in mm, its share of the width, and the acceleration.',
 'Natural frequency: a new page explains the check step by step. It works out the frequency of a flue, a bracketed pipe or a building by hand methods, then the critical wind speed, Scruton number and ovalling speed, with clause numbers. One button sets the case up in the simulation at that wind speed. It also says why the UK does not use Annex E for the final design.',
@@ -1564,7 +1582,7 @@ $('bLim').onclick=()=>show(`<h3>Limits</h3><p>Use Wind Pusher to understand flow
 <li><b>Porosity is averaged.</b> The shape resists the air evenly throughout, and equally in every direction. A real thin screen resists air sliding along it much less. Single holes and slats, and the small jets behind them, are not drawn. The resistance was measured on screens 23 to 69% open facing the wind; outside that range it is an estimate. Thick, leafy things such as trees differ from thin screens.</li>
 <li><b>Movement is a slice on springs.</b> In Plan the slice stands for a structure that swings by the same amount all the way up, with vortices leaving in step all along it. Real structures do neither, so the swing shown is usually too large. Only the first way of swaying is modelled, without twisting, ovalling, or change in stiffness as it moves. One building can move at a time.</li>
 <li><b>Movement has been checked only in slow, smooth flow.</b> There, a round cylinder on springs swung 4 to 15% more than published results where the swing is largest, and up to about 25% more on either side. At the upper end of the range it swung too much: about four times the published swing with 12 cells across, and nearly twice with 20. In real wind, a round flue’s shedding also depends on its roughness and on gusts, which this tool does not show. Treat the swing as a comparison, not a prediction.</li>
-<li><b>Small parts cost time.</b> A flue beside a large building needs a very fine grid. If the grid reaches its largest size, the part has fewer cells across it and its loads are less dependable. The Detail panel gives the number. Loads on the flue are best found with the flue on its own or with only the nearby wall.</li>
+<li><b>Small parts cost time.</b> A flue beside a large building needs a very fine grid. The flow starts on a coarse grid and moves to the fine one when it is nearly settled. If the grid reaches its largest size, the part has fewer cells across it and its loads are less dependable. The Detail panel gives the number. Loads on the flue are best found with the flue on its own or with only the nearby wall.</li>
 <li><b>Tunnel edges change the answer.</b> Solid or smooth sides and lids squeeze the wind and raise the loads. Keep open air and the usual distances unless you are modelling a real wall or a wind tunnel. Hills are 2D ridges, which speed the wind up more than round hills do.</li>
 <li><b>The incoming wind is steady.</b> It has no gusts of its own, so peak values leave out natural gusts.</li>
 <li><b>Neighbours are only partly shown.</b> In 2D, sheltering and channelling between buildings look stronger than they are, because no air passes over or round the ends.</li>
