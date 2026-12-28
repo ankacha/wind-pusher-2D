@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>Wind Pusher v0.1 – First Wind</title>
-<meta name="claude:search" content="Interactive wind flow simulator. Shows air moving live over a building in a side-on section, with particles and speed colours. Reshape the building by dragging, set the wind speed, pause, step and zoom. Dark neon violet engineering tool, a small CFD or virtual wind tunnel app in the style of Frame Pusher.">
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>Wind Pusher v0.2 – Over and Around</title>
+<meta name="claude:search" content="Interactive wind flow simulator. Shows air moving live over a building (section) or around it (plan), with particles and colour maps of speed and pressure. Draw or reshape the building, turn it in the wind, set wind speed and ground roughness, drop probes, and compare wind loads against a baseline. Dark neon violet engineering tool, a small CFD or virtual wind tunnel app in the style of Frame Pusher.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 /* Frame Pusher look (v1.24 "cyberpunk" tokens), rewritten as one layer */
@@ -34,58 +34,83 @@ main{min-width:0;min-height:0;display:flex;flex-direction:column}
 #wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#ui{touch-action:none;cursor:grab}
 #ctb{position:absolute;top:12px;left:12px;display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:18px;background:var(--panel);border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));box-shadow:var(--sh);max-width:calc(100% - 24px)}
 #ctb button{background:none;border-color:transparent;border-radius:999px;font-weight:600;padding:4px 11px}#ctb button.on{background:linear-gradient(135deg,var(--acc),var(--neon3))}
-#info{position:absolute;top:12px;right:12px;width:250px;max-width:calc(100% - 24px);background:var(--panel);border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line));border-radius:10px;box-shadow:var(--sh);font-size:12.5px}
+#dock{position:absolute;top:12px;right:12px;width:320px;max-width:calc(100% - 24px);max-height:calc(100% - 60px);overflow-y:auto;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+#dock details{flex:none;pointer-events:auto;background:var(--panel);border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line));border-radius:10px;font-size:12.5px}#loads .in{padding:0 12px 12px}#loads summary{cursor:pointer;padding:7px 12px;font-weight:600}
+#ltab table{width:100%;border-collapse:collapse;margin:2px 0 8px;font-variant-numeric:tabular-nums}#ltab th{font-weight:500;color:var(--mut);font-size:11.5px;vertical-align:bottom}#ltab th,#ltab td{padding:3px 0 3px 6px;text-align:right;border-bottom:1px solid var(--line)}#ltab th:first-child,#ltab td:first-child{text-align:left;padding-left:0}#ltab small{color:var(--mut);margin-left:5px}#ltab td:nth-child(2) small{display:block}#ltab h3{margin:10px 0 2px;font-size:12.5px}#ltab .note{margin:0 0 8px}#ltab .same{color:var(--mut)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.two button{justify-content:flex-start;padding:5px 8px}#dock .two button{justify-content:center}kbd{margin-left:auto;font:600 10px/1 system-ui;opacity:.65}.col{flex-direction:column;align-items:stretch;gap:3px}
+body[data-view=S] .P,body[data-view=P] .S{display:none}
+#term{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);pointer-events:none;padding:0 20px 14px;min-width:min(390px,calc(100% - 24px));font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;color:#19f0ff;background:repeating-linear-gradient(0deg,rgba(9,5,15,.82) 0 2px,rgba(25,240,255,.05) 2px 3px),rgba(9,5,15,.55);border:1px solid #19f0ff;box-shadow:0 0 0 3px rgba(9,5,15,.5),0 0 34px -4px #ff2bd6,inset 0 0 26px -10px #19f0ff;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+#term .th{margin:0 -20px 10px;padding:4px 20px;font-size:11px;letter-spacing:.08em;color:#ff8be9;border-bottom:1px solid rgba(25,240,255,.4)}#term p{margin:0;font-size:22px;font-weight:700;letter-spacing:.06em;white-space:nowrap;text-shadow:-1.5px 0 #ff2bd6,1.5px 0 rgba(25,240,255,.6),0 0 16px #19f0ff}#term .gt{color:#ff2bd6}#term i{font-style:normal;margin-left:3px}#term pre{margin:8px 0 2px;font:inherit;font-size:14px;color:#ff8be9}#term small{font-size:12px;color:#b9f7ff}
+#term .blink{animation:fl 1s steps(1) infinite}@keyframes fl{0%{opacity:1}62%{opacity:.12}}@media(prefers-reduced-motion:reduce){#term .blink{animation:none}}
 #info summary{cursor:pointer;padding:7px 12px;font-weight:600}#info dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:0;padding:0 12px 10px}#info dt{color:var(--mut)}#info dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #bar{height:4px;margin:0 12px 8px;border-radius:2px;background:var(--line);overflow:hidden}#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--neon3))}
 #leg{position:absolute;left:12px;bottom:12px;padding:7px 11px;border-radius:10px;background:var(--panel);border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));font-size:12px;box-shadow:var(--sh)}#leg canvas{position:static;display:block;width:200px;height:10px;border-radius:3px;margin:4px 0 2px}#leg div{display:flex;justify-content:space-between;color:var(--mut);font-variant-numeric:tabular-nums}
 #chip,#toast{position:absolute;pointer-events:none;padding:4px 10px;border-radius:10px;background:var(--panel);border:1px solid color-mix(in srgb,var(--acc) 60%,var(--line));font-size:12px;white-space:nowrap;box-shadow:var(--sh)}#chip b{color:var(--ink)}#chip{color:var(--mut)}
-#toast{left:50%;bottom:70px;transform:translateX(-50%);white-space:normal;width:max-content;max-width:min(460px,calc(100% - 24px));padding:8px 14px}
+#toast{left:50%;bottom:14px;transform:translateX(-50%);white-space:normal;width:max-content;max-width:min(460px,calc(100% - 24px));padding:8px 14px}
 #bot{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:8px 14px;background:linear-gradient(0deg,color-mix(in srgb,var(--acc) 10%,var(--panel)),var(--panel));border-top:1px solid color-mix(in srgb,var(--acc) 45%,var(--line))}
 #bot select{width:auto}
 dialog{color:var(--ink);background:var(--panel);border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line));border-radius:14px;padding:18px 20px;width:min(680px,calc(100% - 24px));max-height:88vh;overflow:auto;box-shadow:var(--sh);font-size:14px}dialog::backdrop{background:rgba(5,2,13,.6)}
 dialog h3{margin:0 0 8px;font-size:17px}dialog h4{margin:14px 0 4px;font-size:14px}dialog p,dialog ul{margin:6px 0;max-width:66ch}dialog ul{padding-left:20px}dialog form{text-align:right;margin-top:14px}
 dialog table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}dialog td,dialog th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}dialog td.n{text-align:right;font-variant-numeric:tabular-nums}.ok,.bad{white-space:nowrap}.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
 dialog svg{display:block;width:100%;height:auto;max-width:520px}
-@media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}#tools{width:auto;max-height:30vh;border-right:0;border-bottom:1px solid var(--line)}#info{top:56px;width:210px}#leg canvas{width:130px}#top small{display:none}}
+@media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}#tools{width:auto;max-height:30vh;border-right:0;border-bottom:1px solid var(--line)}#dock{top:56px;width:230px;max-height:calc(100% - 150px)}#term p{font-size:17px}kbd{display:none}#leg canvas{width:130px}#top small{display:none}}
 </style></head>
-<body>
-<nav id="top"><a href="https://ankacha.github.io/" title="Home (ankacha.github.io)" aria-label="Home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h5v-5.5h3V20h5V9.5"/></svg></a><h1>Wind Pusher</h1><small>v0.1</small>
+<body data-view="S">
+<nav id="top"><a href="https://ankacha.github.io/" title="Home (ankacha.github.io)" aria-label="Home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h5v-5.5h3V20h5V9.5"/></svg></a><h1>Wind Pusher</h1><small>v0.2</small>
 <button id="bChk">✓ Verification</button><button id="bAbout">About &amp; limits</button>
 <button id="theme" aria-label="Switch between light and dark" title="Light / dark"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button></nav>
 <aside id="tools">
-<h2>Example buildings</h2><select id="pre" aria-label="Load an example building"><option value="">Load example…</option></select>
-<h2>Building</h2>
-<label class="row"><span>Height</span><input type="number" id="bh" min="3" max="150" step="0.5"><i>m</i></label>
-<label class="row"><span>Width</span><input type="number" id="bw" min="0.5" max="150" step="0.5"><i>m</i></label>
-<p class="note">Or drag the round handles on the building.</p>
+<h2>View</h2><div class="two"><button id="vS" title="Side-on: wind over the building (1)">Section <kbd>1</kbd></button><button id="vP" title="From above: wind around the building (2)">Plan <kbd>2</kbd></button></div>
+<h2>Tools</h2><div class="two">
+<button id="tV" title="Select and reshape (V)"><svg class="i" viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg>Select <kbd>V</kbd></button>
+<button id="tB" title="Draw a rectangular building (B)"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12"/></svg>Box <kbd>B</kbd></button>
+<button id="tG" title="Draw a building corner by corner (G)"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10l8-6 8 6v10z"/></svg>Shape <kbd>G</kbd></button>
+<button id="tP" title="Drop a probe to read speed and pressure (P)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="10" r="5"/><path d="M12 15v6M12 10h.01"/></svg>Probe <kbd>P</kbd></button></div>
+<h2>Building</h2><select id="pre" aria-label="Load an example building"><option value="">Load example…</option></select>
+<label class="row"><span id="hl">Height</span><input type="number" id="bh" min="3" max="150" step="0.5"><i>m</i></label>
+<label class="row"><span id="wl">Width</span><input type="number" id="bw" min="0.5" max="150" step="0.5"><i>m</i></label>
 <h2>Wind</h2>
 <label class="row"><span>Speed at 10 m</span><input type="number" id="ws" min="1" max="40" step="0.5"><i>m/s</i></label>
 <input type="range" id="wr" min="1" max="40" step="0.5" aria-label="Wind speed at 10 m height">
-<p class="note">Wind blows left to right, over open country. Changing its speed changes the values and the pace, not the pattern.</p>
+<label class="row P"><span>Level shown</span><input type="number" id="lv" min="2" max="150" step="1"><i>m</i></label>
+<label class="row P"><span>Turn building</span><input type="number" id="tn" min="0" max="359" step="5"><i>°</i></label>
+<input class="P" type="range" id="tr" min="0" max="355" step="5" aria-label="Turn the building in the wind">
+<label class="col S">Wind blows onto<select id="sd"><option value="0">The left face</option><option value="180">The right face (turns it round)</option></select></label>
+<label class="col">Ground<select id="z0"><option value="0.003">Open sea or lake shore</option><option value="0.05">Open country</option><option value="0.3">Suburbs or woodland</option><option value="1">Town centre</option></select></label>
 <h2>Detail</h2>
-<select id="ql" aria-label="Grid detail"><option value="16">Fast: 16 cells per building height</option><option value="32">Standard: 32 cells per height</option><option value="48">Fine: 48 cells per height</option></select>
+<select id="ql" aria-label="Grid detail"><option value="16">Fast: 16 cells per building size</option><option value="32">Standard: 32 cells</option><option value="48">Fine: 48 cells</option></select>
 </aside>
-<main><div id="wrap"><canvas id="fld"></canvas><canvas id="par"></canvas><canvas id="ui" tabindex="0" aria-label="Section view of wind flowing over the building. Drag the building handles to reshape it."></canvas>
+<main><div id="wrap"><canvas id="fld"></canvas><canvas id="par"></canvas><canvas id="ui" tabindex="0" aria-label="Wind flowing past the building. Drag the building's handles to reshape it."></canvas>
+<div id="term" role="status" hidden><div class="th">wind_pusher://solver</div><p><span class="gt">&gt;</span> <span id="t1"></span><i>█</i></p><pre id="t2"></pre><small id="t3"></small></div>
 <div id="ctb"><button id="play" class="on" title="Play or pause (Space)">❚❚ Pause</button><button id="step" title="Move on by one frame (.)">Step</button><button id="again" title="Start the flow again (R)">↻ Restart</button><button id="fit" title="Fit the view (F)">⤢ Fit</button></div>
-<details id="info" open><summary>Info panel</summary><div id="bar"><i></i></div><dl><dt>Flow</dt><dd id="iFlow">Starting</dd><dt>Fastest air now</dt><dd id="iMax">–</dd><dt>Playback</dt><dd id="iRate">–</dd><dt>Grid</dt><dd id="iGrid">–</dd><dt>Running on</dt><dd id="iDev">–</dd></dl></details>
-<div id="leg"><span>Air speed, m/s</span><canvas id="lgc" width="256" height="1"></canvas><div><span>0</span><span id="lgm"></span><span id="lgx"></span></div></div>
+<div id="dock"><details id="info" open><summary>Info panel</summary><div id="bar"><i></i></div><dl><dt>Flow</dt><dd id="iFlow">Starting</dd><dt>Averages</dt><dd id="iAvg">–</dd><dt>Fastest air now</dt><dd id="iMax">–</dd><dt>Playback</dt><dd id="iRate">Starting</dd><dt>Grid</dt><dd id="iGrid">–</dd><dt>Running on</dt><dd id="iDev">–</dd></dl></details>
+<details id="loads" open><summary>Loads on the building</summary><div class="in"><div id="ltab"></div><div class="two"><button id="bBase">Set as baseline</button><button id="bClr" hidden>Clear baseline</button></div></div></details></div>
+<div id="leg"><span id="lgt">Air speed, m/s</span><canvas id="lgc" width="256" height="1"></canvas><div><span id="lg0">0</span><span id="lgm"></span><span id="lgx"></span></div></div>
 <div id="chip" hidden></div><div id="toast" role="status" hidden></div></div>
-<div id="bot"><label><input type="checkbox" id="oC" checked>Speed colours</label><label><input type="checkbox" id="oP" checked>Particles</label><label><input type="checkbox" id="oW" checked>Wind profile</label><label><input type="checkbox" id="oD" checked>Dimensions</label>
-<label>Playback <select id="spd"><option value="0.25">¼× real time</option><option value="1">Real time</option><option value="4" selected>4× real time</option><option value="10">10× real time</option></select></label></div></main>
+<div id="bot"><label>Colours <select id="map"><option value="speed">Speed</option><option value="pressure">Pressure</option><option value="none">Off</option></select></label><label>Show <select id="avg"><option value="0">Live flow</option><option value="1">Average flow</option></select></label>
+<label><input type="checkbox" id="oP" checked>Particles</label><label><input type="checkbox" id="oW" checked>Wind profile</label><label><input type="checkbox" id="oD" checked>Dimensions</label><label><input type="checkbox" id="oL" checked>Face numbers</label><label><input type="checkbox" id="oA" checked>Load arrow</label><label><input type="checkbox" id="oS" checked>Settling readout</label>
+<label>Playback <select id="spd"><option value="0.25">¼× real time</option><option value="1">Real time</option><option value="4" selected>4× real time</option><option value="10">10× real time</option><option value="0">Fastest</option></select></label></div></main>
 <dialog id="dlg"><div id="dlgB"></div><form method="dialog"><button class="on">Close</button></form></dialog>
 <script>
 /* ============================================================================
-   SOLVER: 2D lattice Boltzmann (D2Q9), two-relaxation-time collision, with a
-   Smagorinsky large-eddy model. The same scheme is written twice: WGSL for the
-   graphics card, and JavaScript as the fallback and as a cross-check.
+   SOLVER: 2D lattice Boltzmann (D2Q9), two-relaxation-time regularised
+   collision, with a Smagorinsky large-eddy model. The same scheme is written
+   twice: WGSL for the graphics card, and JavaScript as the fallback and as a
+   cross-check.
 
-   Directions:  6 2 5      Grid: x along the wind, y up, y = 0 is the cell
-                3 0 1      sitting on the ground. Index = y * nx + x.
+   Directions:  6 2 5      Grid: x along the wind, y up (Section) or across the
+                3 0 1      wind (Plan). Index = y * nx + x.
                 7 4 8      Stored values are after collision; each step pulls.
 
-   Tunnel edges: left = wind profile, right = outflow, bottom = no-slip ground,
-   top = free slip. "channel" mode (used by the checks) is periodic in x with
-   no-slip walls top and bottom and a constant body force.
+   cfg.edge sets the low-y and high-y sides:
+     'ground'  rough ground below, open air above   (Section)
+     'open'    open air on both sides               (Plan)
+     'walls'   no-slip walls on both sides          (checks)
+   cfg.periodic joins the left and right ends (the channel check); otherwise
+   left = wind profile and right = outflow.
+
+   Absorbing layers next to the open edges soak up pressure waves, which would
+   otherwise bounce back and forth through the tunnel.
    ========================================================================== */
 const EX=[0,1,0,-1,0,1,-1,-1,1], EY=[0,0,1,0,-1,1,1,-1,-1];
 const WT=[4/9,1/9,1/9,1/9,1/9,1/36,1/36,1/36,1/36];
@@ -93,47 +118,76 @@ const OPP=[0,3,4,1,2,7,8,5,6];      // reverse direction (no-slip)
 const MIR=[0,1,4,3,2,8,7,6,5];      // up/down mirror (free slip)
 const MAGIC=3/16;                   // puts no-slip walls exactly halfway between cells
 const ODDMAX=.8;                    // cap on the odd relaxation time: without it, noise grows at the inlet
-const SPONGE=.12;                   // last part of the tunnel, with extra damping
+const LAYER={out:.12,inn:.08,side:.1,sOut:.08,sIn:.1,sSide:.1};   // absorbing layers: share of the tunnel, and strength
+const LINKS=16384;                  // most wall links that can be read back
 const feq=(i,r,u,v)=>{const c=3*(EX[i]*u+EY[i]*v);return WT[i]*r*(1+c+.5*c*c-1.5*(u*u+v*v))};
 
-/* cfg: {nx, ny, tau0, cs, prof: Float32Array(ny), solid: Uint8Array(nx*ny), channel, force} */
-function initialF(c){const n=c.nx*c.ny,f=new Float32Array(9*n);
-  for(let y=0;y<c.ny;y++)for(let x=0;x<c.nx;x++){const k=y*c.nx+x,u=c.solid[k]||c.channel?0:c.prof[y];
-    for(let i=0;i<9;i++)f[i*n+k]=feq(i,1,u,0)}
+/* cfg: {nx, ny, tau0, cs, prof: Float32Array(ny), solid: Uint8Array(nx*ny), edge, periodic, force, drag, still, nudge}
+   drag = ground friction coefficient of the lowest cell, from the roughness length (log law) */
+const KIND={ground:0,open:1,walls:2};
+
+/* Starting flow: ideal flow round the building (stream function, Laplace equation, solved on a half-size grid), with the
+   matching pressure. The solver then starts close to balance, instead of ramming uniform wind into a wall. */
+function startFlow(c){const{nx,ny,prof,solid}=c,mx=nx>>1,my=ny>>1,sx=mx+1,sy=my+1,p0=new Float64Array(ny+1);
+  for(let y=0;y<ny;y++)p0[y+1]=p0[y]+prof[y];
+  const p=new Float64Array(sx*sy),fix=new Uint8Array(sx*sy);let lo=ny,hi=-1;
+  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)if(solid[y*nx+x]){if(y<lo)lo=y;if(y>hi)hi=y}
+  const body=hi<0?0:c.edge=='ground'&&lo==0?0:p0[Math.round((lo+hi+1)/2)];
+  const inside=(X,Y)=>{for(const[a,b]of[[X,Y],[X-1,Y],[X,Y-1],[X-1,Y-1]])if(a>=0&&b>=0&&a<nx&&b<ny&&solid[b*nx+a])return true;return false};
+  for(let j=0;j<sy;j++)for(let i=0;i<sx;i++){const k=j*sx+i;p[k]=p0[2*j];if(inside(2*i,2*j)){p[k]=body;fix[k]=1}else if(i==0||j==0||j==my)fix[k]=1}
+  if(hi>=0){const w=2/(1+Math.sin(Math.PI/Math.min(mx,2*my)));
+    for(let t=0;t<260;t++)for(let c2=0;c2<2;c2++)for(let j=1;j<my;j++)for(let i=1+((j+c2)&1);i<=mx;i+=2){const k=j*sx+i;if(fix[k])continue;
+      const R=i==mx?p[k-1]:p[k+1];p[k]+=w*(.25*(p[k-1]+R+p[k-sx]+p[k+sx]-p0[2*j+2]-p0[2*j-2]+2*p0[2*j])-p[k])}}   // the profile's own curvature is kept
+  const q=new Float64Array((nx+1)*(ny+1));
+  for(let y=0;y<=ny;y++)for(let x=0;x<=nx;x++){const a=x>>1,b=y>>1,k=b*sx+a,f=(x&1)/2,g=(y&1)/2;
+    let v=(1-f)*(1-g)*p[k];if(f)v+=f*(1-g)*p[k+1];if(g)v+=(1-f)*g*p[k+sx];if(f&&g)v+=f*g*p[k+sx+1];
+    if(g)v+=p0[y]-.5*(p0[y-1]+p0[y+1]);if(inside(x,y))v=body;q[y*(nx+1)+x]=v}
+  if(c.nudge&&hi>=0){const xs=nx*.45,ys=(lo+hi+1)/2,s=(hi-lo+1)*.7;for(let y=0;y<=ny;y++)for(let x=0;x<=nx;x++)if(!inside(x,y))q[y*(nx+1)+x]+=c.nudge*s*prof[ny>>1]*Math.exp(-((x-xs)**2+(y-ys)**2)/(s*s))}
+  const u=new Float32Array(nx*ny),v=new Float32Array(nx*ny),r=new Float32Array(nx*ny).fill(1),m=nx+1,top=1.9*prof[ny-1];
+  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const k=y*nx+x,n=y*m+x;if(solid[k])continue;
+    let a=.5*(q[n+m]-q[n]+q[n+m+1]-q[n+1]),b=-.5*(q[n+1]-q[n]+q[n+m+1]-q[n+m]);const s=Math.hypot(a,b);if(s>top){a*=top/s;b*=top/s}
+    u[k]=a;v[k]=b;r[k]=1+1.5*(prof[y]*prof[y]-a*a-b*b)}
+  return{u,v,r}}
+function initialF(c){const n=c.nx*c.ny,f=new Float32Array(9*n),s=c.still||c.periodic?null:startFlow(c);
+  for(let k=0;k<n;k++)for(let i=0;i<9;i++)f[i*n+k]=!s||c.solid[k]?WT[i]:feq(i,s.r[k],s.u[k],s.v[k]);
   return f}
-/* molecular relaxation time, raised smoothly in the outflow sponge */
-function tauField(c){const t=new Float32Array(c.nx),x0=c.nx*(1-SPONGE);
-  for(let x=0;x<c.nx;x++){const s=c.channel?0:Math.max(0,(x-x0)/(c.nx-x0));t[x]=c.tau0+.5*s*s}
-  return t}
+/* per-column and per-row settings in one list: wind profile (ny) | relaxation time (nx) | inflow layer (nx) | outflow layer (nx) | side layers (ny) */
+function edgeData(c){const{nx,ny}=c,e=new Float32Array(2*ny+3*nx),L=LAYER;e.set(c.prof);
+  for(let x=0;x<nx;x++){const o=c.periodic?0:Math.max(0,(x-nx*(1-L.out))/(nx*L.out)),i=c.periodic?0:Math.max(0,(nx*L.inn-x)/(nx*L.inn));
+    e[ny+x]=c.tau0+.5*o*o;e[ny+nx+x]=L.sIn*i*i;e[ny+2*nx+x]=L.sOut*o*o}
+  if(c.edge!='walls')for(let y=0;y<ny;y++){const h=ny*L.side,a=Math.max(0,(y+.5-(ny-h))/h),b=c.edge=='open'?Math.max(0,(h-y-.5)/h):0;e[ny+3*nx+y]=L.sSide*Math.max(a,b)**2}
+  return e}
 
 class CpuSim{
   constructor(c){this.kind='cpu';this.load(c)}
-  load(c){this.c=c;this.n=c.nx*c.ny;this.f=initialF(c);this.g=new Float32Array(this.f);this.tau=tauField(c);
-    this.vel=new Float32Array(2*this.n);this.q=new Float64Array(9);this.flag()}
+  load(c){this.c=c;this.n=c.nx*c.ny;this.f=initialF(c);this.g=new Float32Array(this.f);this.e=edgeData(c);
+    this.vel=new Float32Array(3*this.n);this.q=new Float64Array(9);this.links=new Uint32Array(0);this.flag()}
   /* near[k] = 0: all nine neighbours are plain air, so the fast path applies */
   flag(){const{nx,ny,solid:s}=this.c;this.near=new Uint8Array(this.n);
     for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const k=y*nx+x;if(x<2||x>nx-3||y<1||y>ny-2){this.near[k]=1;continue}
       for(let i=1;i<9;i++)if(s[k-EY[i]*nx-EX[i]]){this.near[k]=1;break}}}
   setSolid(s){this.c.solid=s;this.flag()}
-  gather(x,y){const{nx,ny,solid:s,channel}=this.c,n=this.n,f=this.f,q=this.q,k=y*nx+x;
-    for(let i=0;i<9;i++){let X=x-EX[i];const Y=y-EY[i];if(channel)X=(X+nx)%nx;
-      if(Y<0||(channel&&Y>=ny))q[i]=f[OPP[i]*n+k];
-      else if(Y>=ny)q[i]=f[MIR[i]*n+y*nx+X];
+  setLinks(a){this.links=a}
+  gather(x,y){const{nx,ny,solid:s,periodic,edge}=this.c,n=this.n,f=this.f,q=this.q,k=y*nx+x,w=edge=='walls';
+    for(let i=0;i<9;i++){let X=x-EX[i];const Y=y-EY[i];if(periodic)X=(X+nx)%nx;
+      if(Y<0||Y>=ny)q[i]=w||s[y*nx+X]?f[OPP[i]*n+k]:f[MIR[i]*n+y*nx+X];
       else if(s[Y*nx+X])q[i]=f[OPP[i]*n+k];
       else q[i]=f[i*n+Y*nx+X]}}
   step(m=1){for(let t=0;t<m;t++)this.one()}
-  one(){const{nx,ny,solid:s,prof,cs,channel}=this.c,F=channel?this.c.force:0,n=this.n,f=this.f,g=this.g,q=this.q,vel=this.vel,near=this.near;
-    const n2=2*n,n3=3*n,n4=4*n,n5=5*n,n6=6*n,n7=7*n,n8=8*n,les=18*Math.SQRT2*cs*cs;
+  one(){const{nx,ny,solid:s,prof,cs,periodic}=this.c,F0=this.c.force||0,Cg=this.c.drag||0,n=this.n,f=this.f,g=this.g,q=this.q,vel=this.vel,near=this.near,e=this.e;
+    const n2=2*n,n3=3*n,n4=4*n,n5=5*n,n6=6*n,n7=7*n,n8=8*n,les=18*Math.SQRT2*cs*cs,eT=ny,eI=ny+nx,eO=ny+2*nx,eS=ny+3*nx;
     for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const k=y*nx+x;
-      if(s[k]){for(let i=0;i<9;i++)g[i*n+k]=WT[i];vel[2*k]=vel[2*k+1]=0;continue}
-      const t0=this.tau[x];
-      if(!channel&&(x==0||x==nx-1)){this.gather(x==0?1:nx-2,y);let r=0,u=0,v=0;for(let i=0;i<9;i++){r+=q[i];u+=EX[i]*q[i];v+=EY[i]*q[i]}u/=r;v/=r;
+      if(s[k]){for(let i=0;i<9;i++)g[i*n+k]=WT[i];vel[2*k]=vel[2*k+1]=0;vel[n2+k]=1;continue}
+      const t0=e[eT+x];
+      if(!periodic&&(x==0||x==nx-1)){this.gather(x==0?1:nx-2,y);let r=0,u=0,v=0;for(let i=0;i<9;i++){r+=q[i];u+=EX[i]*q[i];v+=EY[i]*q[i]}u/=r;v/=r;
         const R=x==0?r:1,U=x==0?prof[y]:Math.max(0,u),V=x==0?0:v,a=x==0?0:1-1/Math.max(t0,.6);
-        for(let i=0;i<9;i++)g[i*n+k]=feq(i,R,U,V)+a*(q[i]-feq(i,r,u,v));vel[2*k]=U;vel[2*k+1]=V;continue}
+        for(let i=0;i<9;i++)g[i*n+k]=feq(i,R,U,V)+a*(q[i]-feq(i,r,u,v));vel[2*k]=U;vel[2*k+1]=V;vel[n2+k]=R;continue}
       let q0,q1,q2,q3,q4,q5,q6,q7,q8;
       if(near[k]){this.gather(x,y);q0=q[0];q1=q[1];q2=q[2];q3=q[3];q4=q[4];q5=q[5];q6=q[6];q7=q[7];q8=q[8]}
       else{q0=f[k];q1=f[n+k-1];q2=f[n2+k-nx];q3=f[n3+k+1];q4=f[n4+k+nx];q5=f[n5+k-nx-1];q6=f[n6+k-nx+1];q7=f[n7+k+nx+1];q8=f[n8+k+nx-1]}
-      const r=q0+q1+q2+q3+q4+q5+q6+q7+q8,u=(q1-q3+q5-q6-q7+q8+.5*F)/r,v=(q2-q4+q5+q6-q7-q8)/r;vel[2*k]=u;vel[2*k+1]=v;
+      const r=q0+q1+q2+q3+q4+q5+q6+q7+q8,ua=(q1-q3+q5-q6-q7+q8)/r;
+      let F=F0+e[eI+x]*r*(prof[y]-ua);if(y==0)F-=Cg*r*ua*Math.abs(ua);
+      const u=ua+.5*F/r,v=(q2-q4+q5+q6-q7-q8)/r;
       const b=1-1.5*(u*u+v*v),r9=r/9,r36=r/36,p=u+v,m=u-v;
       const e0=4*r9*b,s1=r9*(b+4.5*u*u),s2=r9*(b+4.5*v*v),s5=r36*(b+4.5*p*p),s6=r36*(b+4.5*m*m);   // even parts
       const d1=q1+q3-2*s1,d2=q2+q4-2*s2,d5=q5+q7-2*s5,d6=q6+q8-2*s6;                                  // stress
@@ -143,21 +197,23 @@ class CpuSim{
       const w1=1-2*wp,D1=w1*(xx*2-yy)/6,D2=w1*(yy*2-xx)/6,D5=w1*((xx+yy)/12+xy/4),D6=w1*((xx+yy)/12-xy/4);
       const o=.5-wm,a1=6*r9*u,a2=6*r9*v,a5=6*r36*p,a6=6*r36*m,Fw=(1-wm)*F;
       const B1=.5*a1+o*(q1-q3-a1)+Fw/3,B2=.5*a2+o*(q2-q4-a2),B5=.5*a5+o*(q5-q7-a5)+Fw/12,B6=.5*a6+o*(q8-q6-a6)+Fw/12;
-      g[k]=e0-w1*2/3*(xx+yy);g[n+k]=s1+D1+B1;g[n3+k]=s1+D1-B1;g[n2+k]=s2+D2+B2;g[n4+k]=s2+D2-B2;
-      g[n5+k]=s5+D5+B5;g[n7+k]=s5+D5-B5;g[n8+k]=s6+D6+B6;g[n6+k]=s6+D6-B6}
+      const h=1+(e[eO+x]+e[eS+y])*(1/r-1);                                                              // absorbing layers ease the pressure back to normal
+      vel[2*k]=u;vel[2*k+1]=v;vel[n2+k]=r*h;
+      g[k]=h*(e0-w1*2/3*(xx+yy));g[n+k]=h*(s1+D1+B1);g[n3+k]=h*(s1+D1-B1);g[n2+k]=h*(s2+D2+B2);g[n4+k]=h*(s2+D2-B2);
+      g[n5+k]=h*(s5+D5+B5);g[n7+k]=h*(s5+D5-B5);g[n8+k]=h*(s6+D6+B6);g[n6+k]=h*(s6+D6-B6)}
     this.f=g;this.g=f}
-  async read(){return this.vel}
+  async read(){const a=this.links,w=new Float32Array(a.length);for(let j=0;j<a.length;j++)w[j]=this.f[a[j]];return{vel:this.vel,wall:w,links:a}}
   destroy(){}
 }
 
 const WGSL=`
-struct P{nx:u32,ny:u32,channel:u32,pad:u32,les:f32,force:f32,p1:f32,p2:f32}
+struct P{nx:u32,ny:u32,periodic:u32,edge:u32,les:f32,force:f32,drag:f32,p2:f32}
 @group(0)@binding(0) var<uniform> P0:P;
 @group(0)@binding(1) var<storage,read> f:array<f32>;
 @group(0)@binding(2) var<storage,read_write> g:array<f32>;
 @group(0)@binding(3) var<storage,read> solid:array<u32>;
-@group(0)@binding(4) var<storage,read> edge:array<f32>;            // wind profile (ny), then relaxation time (nx)
-@group(0)@binding(5) var<storage,read_write> vel:array<vec2<f32>>;
+@group(0)@binding(4) var<storage,read> edge:array<f32>;            // see edgeData()
+@group(0)@binding(5) var<storage,read_write> vel:array<f32>;       // u,v pairs, then density
 const EX=array<i32,9>(${EX});
 const EY=array<i32,9>(${EY});
 const WT=array<f32,9>(${WT.map(x=>x.toFixed(9))});
@@ -167,24 +223,26 @@ fn feq(i:u32,r:f32,u:vec2<f32>)->f32{let c=3.*(f32(EX[i])*u.x+f32(EY[i])*u.y);re
 fn gather(x:i32,y:i32)->array<f32,9>{
   let nx=i32(P0.nx);let ny=i32(P0.ny);let n=P0.nx*P0.ny;let k=u32(y*nx+x);var q:array<f32,9>;
   for(var i=0u;i<9u;i++){var X=x-EX[i];let Y=y-EY[i];
-    if(P0.channel==1u){X=(X+nx)%nx;}
-    if(Y<0||(P0.channel==1u&&Y>=ny)){q[i]=f[OPP[i]*n+k];}
-    else if(Y>=ny){q[i]=f[MIR[i]*n+u32(y*nx+X)];}
+    if(P0.periodic==1u){X=(X+nx)%nx;}
+    if(Y<0||Y>=ny){if(P0.edge==2u||solid[u32(y*nx+X)]!=0u){q[i]=f[OPP[i]*n+k];}else{q[i]=f[MIR[i]*n+u32(y*nx+X)];}}
     else if(solid[u32(Y*nx+X)]!=0u){q[i]=f[OPP[i]*n+k];}
     else{q[i]=f[i*n+u32(Y*nx+X)];}}
   return q;}
+fn out(k:u32,u:vec2<f32>,r:f32){vel[2u*k]=u.x;vel[2u*k+1u]=u.y;vel[2u*P0.nx*P0.ny+k]=r;}
 @compute @workgroup_size(16,8) fn main(@builtin(global_invocation_id) id:vec3<u32>){
   if(id.x>=P0.nx||id.y>=P0.ny){return;}
   let n=P0.nx*P0.ny;let k=id.y*P0.nx+id.x;let x=i32(id.x);let y=i32(id.y);
-  if(solid[k]!=0u){for(var i=0u;i<9u;i++){g[i*n+k]=WT[i];}vel[k]=vec2(0.);return;}
+  if(solid[k]!=0u){for(var i=0u;i<9u;i++){g[i*n+k]=WT[i];}out(k,vec2(0.),1.);return;}
   let t0=edge[P0.ny+id.x];
-  let inlet=P0.channel==0u&&id.x==0u;let outlet=P0.channel==0u&&id.x==P0.nx-1u;
+  let inlet=P0.periodic==0u&&id.x==0u;let outlet=P0.periodic==0u&&id.x==P0.nx-1u;
   var gx=x;if(inlet){gx=1;}if(outlet){gx=x-1;}
   var q=gather(gx,y);
   var r=0.;var u=vec2(0.);for(var i=0u;i<9u;i++){r+=q[i];u+=q[i]*vec2(f32(EX[i]),f32(EY[i]));}
-  if(inlet||outlet){u/=r;var R=1.;var U=vec2(max(0.,u.x),u.y);if(inlet){R=r;U=vec2(edge[id.y],0.);}
-    let a=select(1.-1./max(t0,.6),0.,inlet);for(var i=0u;i<9u;i++){g[i*n+k]=feq(i,R,U)+a*(q[i]-feq(i,r,u));}vel[k]=U;return;}
-  let F=P0.force;u.x+=.5*F;u/=r;vel[k]=u;
+  u/=r;
+  if(inlet||outlet){var R=1.;var U=vec2(max(0.,u.x),u.y);if(inlet){R=r;U=vec2(edge[id.y],0.);}
+    let a=select(1.-1./max(t0,.6),0.,inlet);for(var i=0u;i<9u;i++){g[i*n+k]=feq(i,R,U)+a*(q[i]-feq(i,r,u));}out(k,U,R);return;}
+  var F=P0.force+edge[P0.ny+P0.nx+id.x]*r*(edge[id.y]-u.x);if(id.y==0u){F-=P0.drag*r*u.x*abs(u.x);}
+  u.x+=.5*F/r;
   let b=1.-1.5*dot(u,u);let r9=r/9.;let r36=r/36.;let p=u.x+u.y;let m=u.x-u.y;
   let d1=q[1]+q[3]-2.*r9*(b+4.5*u.x*u.x);let d2=q[2]+q[4]-2.*r9*(b+4.5*u.y*u.y);
   let d5=q[5]+q[7]-2.*r36*(b+4.5*p*p);let d6=q[6]+q[8]-2.*r36*(b+4.5*m*m);
@@ -195,10 +253,18 @@ fn gather(x:i32,y:i32)->array<f32,9>{
   let o=.5-wm;let a1=6.*r9*u.x;let a2=6.*r9*u.y;let a5=6.*r36*p;let a6=6.*r36*m;let Fw=(1.-wm)*F;
   let B1=.5*a1+o*(q[1]-q[3]-a1)+Fw/3.;let B2=.5*a2+o*(q[2]-q[4]-a2);
   let B5=.5*a5+o*(q[5]-q[7]-a5)+Fw/12.;let B6=.5*a6+o*(q[8]-q[6]-a6)+Fw/12.;
-  g[k]=4.*r9*b-w1*2./3.*(xx+yy);
-  g[n+k]=s1+B1;g[3u*n+k]=s1-B1;g[2u*n+k]=s2+B2;g[4u*n+k]=s2-B2;
-  g[5u*n+k]=s5+B5;g[7u*n+k]=s5-B5;g[8u*n+k]=s6+B6;g[6u*n+k]=s6-B6;
+  let h=1.+(edge[P0.ny+2u*P0.nx+id.x]+edge[P0.ny+3u*P0.nx+id.y])*(1./r-1.);
+  out(k,u,r*h);
+  g[k]=h*(4.*r9*b-w1*2./3.*(xx+yy));
+  g[n+k]=h*(s1+B1);g[3u*n+k]=h*(s1-B1);g[2u*n+k]=h*(s2+B2);g[4u*n+k]=h*(s2-B2);
+  g[5u*n+k]=h*(s5+B5);g[7u*n+k]=h*(s5-B5);g[8u*n+k]=h*(s6+B6);g[6u*n+k]=h*(s6-B6);
 }`;
+/* collects the values travelling into the building's walls, from which the loads are added up */
+const WGSL_LINKS=`
+@group(0)@binding(0) var<storage,read> f:array<f32>;
+@group(0)@binding(1) var<storage,read> at:array<u32>;
+@group(0)@binding(2) var<storage,read_write> o:array<f32>;
+@compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id:vec3<u32>){if(id.x<arrayLength(&at)){o[id.x]=f[at[id.x]];}}`;
 
 class GpuSim{
   static async device(){                                   // null when WebGPU cannot be used here
@@ -206,65 +272,134 @@ class GpuSim{
     try{const a=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});if(!a)return{why:'no usable graphics card was found'};
       const d=await a.requestDevice(),i=a.info||{};return{device:d,name:[i.vendor,i.architecture||i.description].filter(Boolean).join(' ')}}
     catch(e){return{why:e.message||'the graphics card refused the request'}}}
-  static async pipeline(d){d.pushErrorScope('validation');const module=d.createShaderModule({code:WGSL});
-    const p=await d.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'main'}});const e=await d.popErrorScope();if(e)throw Error(e.message);return p}
+  static async pipeline(d){d.pushErrorScope('validation');const mk=code=>d.createComputePipelineAsync({layout:'auto',compute:{module:d.createShaderModule({code}),entryPoint:'main'}});
+    const[flow,wall]=await Promise.all([mk(WGSL),mk(WGSL_LINKS)]);const e=await d.popErrorScope();if(e)throw Error(e.message);return{flow,wall}}
   constructor(d,pipe,c){this.kind='gpu';this.d=d;this.pipe=pipe;this.load(c)}
-  load(c){this.destroy();const d=this.d,n=c.nx*c.ny,S=GPUBufferUsage.STORAGE,W=GPUBufferUsage.COPY_DST,B=(size,usage)=>d.createBuffer({size,usage});
-    this.c=c;this.n=n;this.cur=0;
+  load(c){this.destroy();const d=this.d,n=c.nx*c.ny,S=GPUBufferUsage.STORAGE,W=GPUBufferUsage.COPY_DST,R=GPUBufferUsage.COPY_SRC,B=(size,usage)=>d.createBuffer({size,usage});
+    this.c=c;this.n=n;this.cur=0;this.links=new Uint32Array(0);
     const f0=initialF(c),mk=()=>{const b=B(f0.byteLength,S|W);d.queue.writeBuffer(b,0,f0);return b};
     this.F=[mk(),mk()];this.sol=B(4*n,S|W);this.setSolid(c.solid);
-    const edge=new Float32Array(c.ny+c.nx);edge.set(c.prof);edge.set(tauField(c),c.ny);this.edge=B(edge.byteLength,S|W);d.queue.writeBuffer(this.edge,0,edge);
-    this.velB=B(8*n,S|GPUBufferUsage.COPY_SRC);this.out=[0,1].map(()=>({b:B(8*n,GPUBufferUsage.MAP_READ|W),busy:false}));
-    const p=new ArrayBuffer(32);new Uint32Array(p,0,4).set([c.nx,c.ny,c.channel?1:0,0]);new Float32Array(p,16,4).set([18*Math.SQRT2*c.cs*c.cs,c.channel?c.force:0,0,0]);
+    const e=edgeData(c);this.edge=B(e.byteLength,S|W);d.queue.writeBuffer(this.edge,0,e);
+    this.velB=B(12*n,S|R);this.at=B(4*LINKS,S|W);this.wal=B(4*LINKS,S|R);this.out=[0,1].map(()=>({b:B(12*n+4*LINKS,GPUBufferUsage.MAP_READ|W),busy:false}));
+    const p=new ArrayBuffer(32);new Uint32Array(p,0,4).set([c.nx,c.ny,c.periodic?1:0,KIND[c.edge]]);new Float32Array(p,16,4).set([18*Math.SQRT2*c.cs*c.cs,c.force||0,c.drag||0,0]);
     this.par=B(32,GPUBufferUsage.UNIFORM|W);d.queue.writeBuffer(this.par,0,p);
-    const layout=this.pipe.getBindGroupLayout(0);
-    this.bind=[0,1].map(i=>d.createBindGroup({layout,entries:[this.par,this.F[i],this.F[1-i],this.sol,this.edge,this.velB].map((buffer,binding)=>({binding,resource:{buffer}}))}))}
+    const bind=(pipe,l)=>d.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:l.map((buffer,binding)=>({binding,resource:{buffer}}))});
+    this.bind=[0,1].map(i=>bind(this.pipe.flow,[this.par,this.F[i],this.F[1-i],this.sol,this.edge,this.velB]));
+    this.bindW=[0,1].map(i=>bind(this.pipe.wall,[this.F[i],this.at,this.wal]))}
   setSolid(s){this.c.solid=s;this.d.queue.writeBuffer(this.sol,0,Uint32Array.from(s))}
-  step(m=1){const e=this.d.createCommandEncoder(),p=e.beginComputePass();p.setPipeline(this.pipe);
+  setLinks(a){this.links=a=a.length>LINKS?a.slice(0,LINKS):a;if(a.length)this.d.queue.writeBuffer(this.at,0,a)}
+  step(m=1){const e=this.d.createCommandEncoder(),p=e.beginComputePass();p.setPipeline(this.pipe.flow);
     for(let t=0;t<m;t++){p.setBindGroup(0,this.bind[this.cur]);p.dispatchWorkgroups(Math.ceil(this.c.nx/16),Math.ceil(this.c.ny/8));this.cur^=1}
     p.end();this.d.queue.submit([e.finish()])}
-  /* copy the velocity back; null when both read buffers are still in use */
-  async read(){const o=this.out.find(q=>!q.busy);if(!o)return null;o.busy=true;const e=this.d.createCommandEncoder();e.copyBufferToBuffer(this.velB,0,o.b,0,8*this.n);this.d.queue.submit([e.finish()]);
-    try{await o.b.mapAsync(GPUMapMode.READ);const v=new Float32Array(o.b.getMappedRange().slice(0));o.b.unmap();return v}catch(e){return null}finally{o.busy=false}}
-  destroy(){if(!this.F)return;[...this.F,this.sol,this.edge,this.velB,this.par,...this.out.map(o=>o.b)].forEach(b=>b.destroy());this.F=null}
+  /* copy velocity, density and wall values back; null when both read buffers are still in use */
+  async read(){const o=this.out.find(q=>!q.busy);if(!o)return null;o.busy=true;const links=this.links,n=this.n,e=this.d.createCommandEncoder();
+    if(links.length){const p=e.beginComputePass();p.setPipeline(this.pipe.wall);p.setBindGroup(0,this.bindW[this.cur]);p.dispatchWorkgroups(Math.ceil(links.length/64));p.end();e.copyBufferToBuffer(this.wal,0,o.b,12*n,4*links.length)}
+    e.copyBufferToBuffer(this.velB,0,o.b,0,12*n);this.d.queue.submit([e.finish()]);
+    try{await o.b.mapAsync(GPUMapMode.READ);const a=o.b.getMappedRange(),vel=new Float32Array(a.slice(0,12*n)),wall=new Float32Array(a.slice(12*n,12*n+4*links.length));o.b.unmap();return{vel,wall,links}}catch(e){return null}finally{o.busy=false}}
+  destroy(){if(!this.F)return;[...this.F,this.sol,this.edge,this.velB,this.at,this.wal,this.par,...this.out.map(o=>o.b)].forEach(b=>b.destroy());this.F=null}
 }
+
+/* ---------- loads: momentum handed over at every grid link that runs into the building ----------
+   Static pressure is measured from the undisturbed air, so the inside of the building is taken to be at that pressure.
+   faceOf(x, y, ex, ey) gives the wall number for a link crossing at (x, y), in cells. */
+function wallLinks(c,faceOf){const{nx,ny,solid:s}=c,n=nx*ny,at=[],info=[];
+  for(let y=0;y<ny;y++)for(let x=1;x<nx-1;x++){const k=y*nx+x;if(s[k])continue;for(let i=1;i<9;i++){const Y=y+EY[i];if(Y<0||Y>=ny||!s[Y*nx+x+EX[i]])continue;
+    const X=x+.5+.5*EX[i],Z=y+.5+.5*EY[i];at.push(i*n+k);info.push(EX[i],EY[i],WT[i],X,Z,faceOf?faceOf(X,Z,EX[i],EY[i]):0)}}
+  return{at:Uint32Array.from(at),info:Float32Array.from(info)}}
+/* {fx, fy, m (about cx, cy; positive tips the building downwind / turns it clockwise), face: [fx, fy] per wall}, lattice units */
+function wallLoads(info,wall,cx,cy,faces=0){let fx=0,fy=0,m=0;const face=new Float64Array(2*faces);
+  for(let j=0,o=0;j<wall.length;j++,o+=6){const a=2*(wall[j]-info[o+2]),x=a*info[o],y=a*info[o+1],k=2*info[o+5];fx+=x;fy+=y;m+=x*(info[o+4]-cy)-y*(info[o+3]-cx);if(faces){face[k]+=x;face[k+1]+=y}}
+  return{fx,fy,m,face}}
 
 /* ---------- checks: the same solver on cases with a known answer ---------- */
 const CHECKS={
   /* laminar flow between two walls: u(y) = F y (H - y) / 2 nu */
   async channel(make){const nx=16,ny=32,tau0=.8,nu=(tau0-.5)/3,umax=.05,force=8*nu*umax/(ny*ny);
-    const s=make({nx,ny,tau0,cs:0,prof:new Float32Array(ny),solid:new Uint8Array(nx*ny),channel:true,force});
-    for(let i=0;i<60;i++)s.step(250);const v=await s.read();let e2=0,a2=0,peak=0;const got=[],exact=[];
+    const s=make({nx,ny,tau0,cs:0,prof:new Float32Array(ny),solid:new Uint8Array(nx*ny),edge:'walls',periodic:true,force});
+    for(let i=0;i<60;i++)s.step(250);const v=(await s.read()).vel;let e2=0,a2=0,peak=0;const got=[],exact=[];
     for(let y=0;y<ny;y++){const z=y+.5,u=force*z*(ny-z)/(2*nu),w=v[2*(y*nx+5)];e2+=(w-u)**2;a2+=u*u;peak=Math.max(peak,w);got.push(w/umax);exact.push(u/umax)}
     s.destroy();return{err:Math.sqrt(e2/a2),peak:peak/umax,got,exact}},
-  /* two solvers on the same small building case: largest velocity difference, as a share of the wind speed */
-  async pair(A,B){const c=()=>{const nx=160,ny=64,solid=new Uint8Array(nx*ny),prof=new Float32Array(ny);for(let y=0;y<ny;y++){prof[y]=.1*((y+.5)/ny)**.16;if(y<12)for(let x=50;x<62;x++)solid[y*nx+x]=1}return{nx,ny,tau0:.51,cs:.17,prof,solid}};
-    const a=A(c()),b=B(c());a.step(400);b.step(400);const p=await a.read(),q=await b.read();let m=0;for(let i=0;i<p.length;i++)m=Math.max(m,Math.abs(p[i]-q[i]));a.destroy();b.destroy();return m/.1}
+  /* two solvers on the same small building case: largest velocity difference, as a share of the wind speed, and largest load difference, as a share */
+  async pair(A,B){const c=()=>{const nx=160,ny=64,solid=new Uint8Array(nx*ny),prof=new Float32Array(ny);for(let y=0;y<ny;y++){prof[y]=.1*((y+.5)/ny)**.16;if(y<12)for(let x=50;x<62;x++)solid[y*nx+x]=1}return{nx,ny,tau0:.51,cs:.17,prof,solid,edge:'ground',drag:.01}};
+    const L=wallLinks(c()),a=A(c()),b=B(c());a.setLinks(L.at);b.setLinks(L.at);a.step(400);b.step(400);const p=await a.read(),q=await b.read();let m=0;for(let i=0;i<2*160*64;i++)m=Math.max(m,Math.abs(p.vel[i]-q.vel[i]));
+    const F=wallLoads(L.info,p.wall,0,0).fx,G=wallLoads(L.info,q.wall,0,0).fx;a.destroy();b.destroy();return Math.max(m/.1,Math.abs(F/G-1))},
+  /* square block in a channel, 1/8 of its width, Reynolds number 100, parabolic inflow (Breuer et al. 2000): average drag and shedding rate */
+  async block(make,tell,D=16){const nx=30*D,ny=8*D,U=.08,nu=U*D/100,prof=new Float32Array(ny),solid=new Uint8Array(nx*ny),x0=10*D,y0=3.5*D;
+    for(let y=0;y<ny;y++)prof[y]=4*U*(y+.5)*(ny-y-.5)/(ny*ny);for(let y=y0;y<y0+D;y++)for(let x=x0;x<x0+D;x++)solid[y*nx+x]=1;
+    const s=make({nx,ny,tau0:.5+3*nu,cs:0,prof,solid,edge:'walls',nudge:.3}),L=wallLinks(s.c);s.setLinks(L.at);
+    const T=D/U,every=Math.round(T/12),N=Math.round(200*T/every),skip=N*.6,q=.5*U*U*D,lift=[];let cd=0,k=0;
+    for(let i=0;i<N;i++){s.step(every);const w=wallLoads(L.info,(await s.read()).wall,x0+D/2,y0+D/2);if(i>=skip){cd+=w.fx/q;k++;lift.push(w.fy/q)}if(tell&&i%50==0){tell(i/N);await new Promise(r=>setTimeout(r))}}
+    s.destroy();const mean=lift.reduce((a,b)=>a+b)/k,up=[];for(let i=1;i<lift.length;i++){const a=lift[i-1]-mean,b=lift[i]-mean;if(a<0&&b>=0)up.push(i-1+a/(a-b))}
+    return{cd:cd/k,st:up.length>1?(up.length-1)/((up.at(-1)-up[0])*every)*T:0,lift:Math.max(...lift)-mean}}
 };
 </script>
 <script>
 {
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const ULAT=.1,ALPHA=.16,CS=.17,TAU0=.505;                       // lattice speed at the tunnel top, profile exponent, eddy constant
-const UP=5,DOWN=13,TALL=7;                                      // tunnel size in building heights: upwind, downwind, total height
-const PRE=[['Office block, 15 m',12,15],['House-sized block',9,7],['Tower, 60 m',20,60],['Long low shed',40,8],['Thin wall, 3 m',.8,3]];
+const ULAT=.1,CS=.17,TAU0=.505,AIR=1.226;                       // lattice speed at the tunnel edge, eddy constant, air density in kg/m³ (UK National Annex)
+const SETTLE=30,ENOUGH=60;                                      // in "turnovers": the time wind takes to travel one building size
+const TERRAIN=[[.003,'Open sea or lake shore'],[.05,'Open country'],[.3,'Suburbs or woodland'],[1,'Town centre']];
+const box=(w,h)=>[[-w/2,0],[w/2,0],[w/2,h],[-w/2,h]],slab=(w,d)=>[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]];
+const PRE={S:[['Office block, 15 m',box(12,15)],['House, pitched roof',[[-4.5,0],[4.5,0],[4.5,5],[0,8.5],[-4.5,5]]],['Tower, 60 m',box(20,60)],['Long low shed',box(40,8)],['Single-slope roof',[[-8,0],[8,0],[8,9],[-8,5]]],['Stepped block',[[-15,0],[15,0],[15,8],[5,8],[5,24],[-15,24]]],['Thin wall, 3 m',box(.8,3)]],
+  P:[['Square tower, 20 m',slab(20,20)],['Slab block, 15 × 50 m',slab(15,50)],['L-shaped block',[[-15,-15],[15,-15],[15,-3],[-3,-3],[-3,15],[-15,15]]],['Triangular tower',[[-14,-14],[14,0],[-14,14]]],['Six-sided tower',[0,1,2,3,4,5].map(i=>[+(12*Math.cos(i*Math.PI/3)).toFixed(2),+(12*Math.sin(i*Math.PI/3)).toFixed(2)])],['Courtyard block, open side',[[-15,-15],[15,-15],[15,-8],[-7,-8],[-7,8],[15,8],[15,15],[-15,15]]]]};
 
-/* ---------- model: metres; x along the wind, z up from the ground ---------- */
-const M={l:0,r:12,h:15,U:10,ql:32,spd:4};
-const windAt=z=>M.U*Math.pow(Math.max(z,.01)/10,ALPHA);
-let G=null,sim=null,gpu=null,vel=null,gen=0,playing=true,want=0,cap=24,flying=0,clock=0,rate=0,peak=0,fails=0,devText='';
+/* ---------- model: metres. Each view keeps its own building, in the building's own axes ----------
+   S = Section: x along the wind, y up.  P = Plan: x along the wind, y across it. turn = degrees (Plan) or 0 / 180 (Section) */
+const M={view:'S',S:{pts:PRE.S[0][1],turn:0,name:PRE.S[0][0]},P:{pts:PRE.P[0][1],turn:0,name:PRE.P[0][0]},h:15,U:10,z0:.05,lvl:10,ql:32,spd:4,map:'speed',avg:false,probes:{S:[],P:[]},base:{}};
+const V=()=>M[M.view],plan=()=>M.view=='P';
+const law=z=>Math.log((Math.max(z,0)+M.z0)/M.z0),windAt=z=>M.U*law(z)/law(10);              // log law; M.U is the speed 10 m above the ground here
+const free=y=>plan()?windAt(M.lvl):windAt(y);
+let G=null,sim=null,gpu=null,live=null,mean=null,gen=0,playing=true,want=0,cap=24,flying=0,rate=0,peak=0,fails=0,devText='';
 
-/* ---------- grid: the tunnel is sized from the building, so the blockage is always the same ---------- */
-function mask(){const s=new Uint8Array(G.nx*G.ny),a=clamp(Math.round((M.l-G.x0)/G.dx),3,G.nx-6),b=clamp(Math.round((M.r-G.x0)/G.dx),a+1,G.nx-4),h=clamp(Math.round(M.h/G.dx),1,G.ny-8);
-  for(let y=0;y<h;y++)s.fill(1,y*G.nx+a,y*G.nx+b);return s}
-function build(){gen++;const dx=M.h/M.ql,w=M.r-M.l;G={dx,ny:TALL*M.ql,nx:Math.round((UP+DOWN)*M.ql+w/dx),x0:M.l-UP*M.h};
-  G.nx=Math.ceil(G.nx/16)*16;G.top=G.ny*dx;const prof=new Float32Array(G.ny);for(let y=0;y<G.ny;y++)prof[y]=ULAT*Math.pow((y+.5)/G.ny,ALPHA);
-  const c={nx:G.nx,ny:G.ny,tau0:TAU0+.01*fails,cs:CS,prof,solid:mask()};
-  if(gpu)sim?sim.load(c):sim=new GpuSim(gpu.device,gpu.pipe,c);else sim=new CpuSim(c);
-  img=new ImageData(G.nx,G.ny);off.width=G.nx;off.height=G.ny;vel=null;clock=0;want=0;seed();$('iGrid').textContent=G.nx+' × '+G.ny+' cells of '+(dx<1?(dx*100).toFixed(0)+' cm':dx.toFixed(1)+' m')}
-const toMS=()=>windAt(G.top)/ULAT;                              // lattice speed -> m/s
-const dtp=()=>G.dx/toMS();                                      // seconds of real time in one step
-const passes=()=>clock*M.U/(G.nx*G.dx);
+/* building axes <-> tunnel axes: the building turns, the wind always blows left to right */
+const cs=()=>{const a=V().turn*Math.PI/180;return[Math.cos(a),Math.sin(a)]};
+const T=p=>{const[c,s]=cs();return plan()?[p[0]*c-p[1]*s,p[0]*s+p[1]*c]:[p[0]*(c<0?-1:1),p[1]]};
+const Ti=p=>{const[c,s]=cs();return plan()?[p[0]*c+p[1]*s,-p[0]*s+p[1]*c]:[p[0]*(c<0?-1:1),p[1]]};
+const area=p=>p.reduce((a,q,i)=>{const r=p[(i+1)%p.length];return a+q[0]*r[1]-r[0]*q[1]},0)/2;
+const bounds=p=>{const x=p.map(q=>q[0]),y=p.map(q=>q[1]);return{x0:Math.min(...x),x1:Math.max(...x),y0:Math.min(...y),y1:Math.max(...y)}};
+function simple(p){const n=p.length,o=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);if(n<3||Math.abs(area(p))<.5)return false;
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=p[i],b=p[(i+1)%n],c=p[j],d=p[(j+1)%n];if(Math.hypot(a[0]-c[0],a[1]-c[1])<.2)return false;if(j==i+1||(i==0&&j==n-1))continue;if(o(a,b,c)*o(a,b,d)<=0&&o(c,d,a)*o(c,d,b)<=0)return false}return true}
+
+/* ---------- grid: the tunnel is sized from the building, so its size never favours one case over another ---------- */
+function mask(){const s=new Uint8Array(G.nx*G.ny),p=V().pts.map(q=>{const t=T(q);return[(t[0]-G.x0)/G.dx,(t[1]-G.y0)/G.dx]}),b=bounds(p);
+  for(let y=Math.max(0,Math.floor(b.y0));y<Math.min(G.ny-6,b.y1+1);y++)for(let x=Math.max(4,Math.floor(b.x0));x<Math.min(G.nx-5,b.x1+1);x++){let c=false;const X=x+.5,Y=y+.5;
+    for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],q=p[j];if((a[1]>Y)!=(q[1]>Y)&&X<(q[0]-a[0])*(Y-a[1])/(q[1]-a[1])+a[0])c=!c}if(c)s[y*G.nx+x]=1}
+  return s}
+/* walls of the building, in cells: ends, outward normal, length */
+function walls(){const p=V().pts.map(q=>{const t=T(q);return[(t[0]-G.x0)/G.dx,(t[1]-G.y0)/G.dx]}),s=Math.sign(area(p));
+  return p.map((a,i)=>{const b=p[(i+1)%p.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return{a,b,l,n:[s*(b[1]-a[1])/l,-s*(b[0]-a[0])/l]}})}
+function links(){const w=walls(),L=wallLinks(sim.c,(X,Y,ex,ey)=>{let best=0,d0=1e9;const e=Math.hypot(ex,ey);
+    w.forEach((f,i)=>{const t=clamp(((X-f.a[0])*(f.b[0]-f.a[0])+(Y-f.a[1])*(f.b[1]-f.a[1]))/(f.l*f.l),0,1),d=Math.hypot(X-f.a[0]-t*(f.b[0]-f.a[0]),Y-f.a[1]-t*(f.b[1]-f.a[1]))+.9*(1+(ex*f.n[0]+ey*f.n[1])/e);if(d<d0){d0=d;best=i}});return best});
+  L.w=w;L.used=w.map(()=>0);for(let j=5;j<L.info.length;j+=6)L.used[L.info[j]]++;const b=bounds(w.map(f=>f.a));L.cx=(b.x0+b.x1)/2;L.cy=plan()?(b.y0+b.y1)/2:0;sim.setLinks(L.at);G.L=L}
+function build(){gen++;const b=bounds(V().pts.map(T)),w=b.x1-b.x0,h=b.y1-(plan()?b.y0:0),R=plan()?Math.max(h,w/2):h,dx=R/M.ql;
+  G={dx,R,w,h,ref:plan()?h:R,nx:Math.ceil(((plan()?17:18)*M.ql+w/dx)/16)*16,ny:(plan()?9:7)*M.ql,x0:b.x0-5*R};G.y0=plan()?(b.y0+b.y1)/2-G.ny*dx/2:0;G.top=G.y0+G.ny*dx;
+  const prof=new Float32Array(G.ny);for(let y=0;y<G.ny;y++)prof[y]=plan()?ULAT:ULAT*law((y+.5)*dx)/law(G.top);
+  G.uR=plan()?ULAT:ULAT*law(R)/law(G.top);                                    // lattice wind speed at roof height
+  const c={nx:G.nx,ny:G.ny,tau0:TAU0+.01*fails,cs:CS,prof,solid:mask(),edge:plan()?'open':'ground',drag:plan()?0:Math.min(.1,(.4/law(.5*dx))**2),nudge:plan()?.3:0};
+  if(!c.solid.some(v=>v))toast('The building is too thin for this grid. Choose a finer detail or make it thicker.');
+  if(gpu)sim?sim.load(c):sim=new GpuSim(gpu.device,gpu.pipe,c);else sim=new CpuSim(c);links();
+  img=new ImageData(G.nx,G.ny);off.width=G.nx;off.height=G.ny;live=null;want=0;settle();seed();
+  $('iGrid').textContent=G.nx+' × '+G.ny+' cells of '+(dx<1?(dx*100).toFixed(0)+' cm':dx.toFixed(1)+' m')}
+const toMS=()=>(plan()?windAt(M.lvl):windAt(G.top))/ULAT;                    // lattice speed -> m/s
+const dtp=()=>G.dx/toMS();                                                   // seconds of real time in one step
+const toPa=()=>AIR*toMS()**2/3;                                              // (density - 1) -> pressure in Pa
+const turnover=()=>G.R/G.dx/G.uR;                                            // steps
+
+/* ---------- averages: start once the flow has settled, restart after any change to the building or ground ---------- */
+let run=0,A=null;
+function settle(){run=0;mean=null;A={n:0,sum:new Float64Array(3*G.nx*G.ny),fx:[],fy:[],m:[],w:[],face:new Float64Array(2*G.L.w.length)};term.t=performance.now();dirty=true}
+const settled=()=>run/turnover()>=SETTLE,done=()=>A.n/turnover()/ENOUGH;
+function record(o,m){run+=m;if(!settled()||o.links!=G.L.at)return;const s=A.sum,v=o.vel;for(let i=0;i<s.length;i++)s[i]+=m*v[i];A.n+=m;
+  const f=wallLoads(G.L.info,o.wall,G.L.cx,G.L.cy,G.L.w.length);A.fx.push(f.fx);A.fy.push(f.fy);A.m.push(f.m);A.w.push(m);for(let i=0;i<f.face.length;i++)A.face[i]+=m*f.face[i]}
+/* average, peak and ± (95%, from 8 consecutive blocks) of a recorded load */
+function stat(a){const w=A.w,N=a.length;if(N<16)return null;let s=0,W=0,pk=0;const B=8,bs=Array(B).fill(0),bw=Array(B).fill(0);let c=0;
+  for(let i=0;i<N;i++){const b=Math.min(B-1,(c/A.n*B)|0);c+=w[i];bs[b]+=a[i]*w[i];bw[b]+=w[i];s+=a[i]*w[i];W+=w[i]}const av=s/W;for(const v of a)if(Math.abs(v)>Math.abs(pk))pk=v;
+  const k=bs.map((v,i)=>v/(bw[i]||1)),sd=Math.sqrt(k.reduce((q,v)=>q+(v-av)**2,0)/(B-1));return{av,pk,pm:2.36*sd/Math.sqrt(B)}}
+/* the loads as coefficients; force = coefficient x pressure x size, so a new wind speed only changes the last step */
+function loads(){const c=G.ref/G.dx,q=.5*G.uR**2,d=1/(q*c),l=plan()?d:1/(q*G.w/G.dx),m=1/(q*c*c),row=(n,a,k,size,u)=>{const s=stat(a);return s&&{n,c:s.av*k,pk:s.pk*k,pm:s.pm*Math.abs(k),size,u}};
+  const f='kN/m',r=plan()?[row('Push along wind',A.fx,d,G.ref,f),row('Push sideways',A.fy,l,G.ref,f),row('Twist',A.m,m,G.ref**2,'kNm/m')]:[row('Push along wind',A.fx,d,G.ref,f),row('Uplift',A.fy,l,G.w,f),row('Overturning',A.m,m,G.ref**2,'kNm/m')];
+  return r[0]?r:null}
+const qref=()=>.5*AIR*(plan()?windAt(M.lvl):windAt(G.R))**2;                 // Pa, average wind speed at roof height (or at the level shown)
 
 /* ---------- view ---------- */
 const wrap=$('wrap'),ui=$('ui'),cF=$('fld').getContext('2d'),cP=$('par').getContext('2d'),cU=ui.getContext('2d'),off=document.createElement('canvas'),oc=off.getContext('2d');
@@ -272,131 +407,207 @@ let W=1,H=1,D=1,S=10,ox=0,oy=0,img=null,lut=null,dirty=true;
 const X=x=>ox+x*S,Z=z=>oy-z*S,ix=p=>(p-ox)/S,iz=p=>(oy-p)/S;
 function size(){const b=wrap.getBoundingClientRect(),first=W==1;D=Math.min(2,devicePixelRatio||1);const cx=ix(W/2),cz=iz(H/2);W=b.width;H=b.height;for(const c of[$('fld'),$('par'),ui]){c.width=W*D;c.height=H*D}
   for(const c of[cF,cP,cU])c.setTransform(D,0,0,D,0,0);if(first)fit();else{ox=W/2-cx*S;oy=H/2+cz*S}dirty=true}
-function fit(){const g=Math.max(84,H*.09),h=M.h,w=M.r-M.l,n=W<600?4.2:9;S=Math.min((H-g)/(TALL*h),W/(9*h+w))*1.02;S=Math.max(S,Math.min((H-g)/(4.2*h),W/(n*h+w)));oy=H-g;ox=W*(W<600?.6:.36)-(M.l+M.r)/2*S;clearP()}
+function fit(){const h=G.R,w=G.w,n=W<600?4.2:9,b=bounds(V().pts.map(T)),fx=W*(W<600?.6:.36);
+  if(plan()){S=Math.max(H/(9*h),Math.min(H/(4.6*h),W/(n*h+w)));oy=H/2+(b.y0+b.y1)/2*S}
+  else{const g=Math.max(84,H*.09);S=Math.min((H-g)/(7*h),W/(n*h+w))*1.02;S=Math.max(S,Math.min((H-g)/(4.2*h),W/(n*h+w)));oy=H-g}
+  ox=fx-(b.x0+b.x1)/2*S;clearP()}
 function clearP(){cP.clearRect(0,0,W,H);for(let i=0;i<PN;i++)pp[4*i+3]=0;dirty=true}
 
-/* ---------- colours: one hue family, lightness always rising (dark) or falling (light) ---------- */
+/* ---------- colours. Speed: one hue family, lightness always changing one way. Pressure: two hues either side of a neutral middle ---------- */
 const dark=()=>getComputedStyle(document.documentElement).colorScheme=='dark';
-function colours(){const st=dark()?[[14,8,30],[58,20,112],[128,34,190],[226,62,214],[255,190,240]]:[[250,247,255],[222,200,250],[182,132,238],[134,50,206],[66,10,112]];
+function colours(){const d=dark(),st=M.map=='pressure'?(d?[[90,246,255],[14,120,150],[34,30,44],[170,30,140],[255,120,226]]:[[0,82,110],[96,180,204],[244,242,247],[222,130,205],[132,8,108]])
+    :(d?[[14,8,30],[58,20,112],[128,34,190],[226,62,214],[255,190,240]]:[[250,247,255],[222,200,250],[182,132,238],[134,50,206],[66,10,112]]);
   lut=new Uint8ClampedArray(1024);for(let i=0;i<256;i++){const t=i/255*4,k=Math.min(3,t|0),f=t-k;for(let j=0;j<3;j++)lut[4*i+j]=st[k][j]+(st[k+1][j]-st[k][j])*f;lut[4*i+3]=255}
-  const g=$('lgc').getContext('2d'),d=g.createImageData(256,1);d.data.set(lut);g.putImageData(d,0,0);legend();if(G)clearP()}
-const vmax=()=>1.8*windAt(M.h);
-function legend(){const m=vmax();$('lgm').textContent=(m/2).toFixed(0);$('lgx').textContent=m.toFixed(0)+' and over'}
+  const g=$('lgc').getContext('2d'),q=g.createImageData(256,1);q.data.set(lut);g.putImageData(q,0,0);legend();if(G&&field())paint();if(G)clearP()}
+const vmax=()=>1.8*(plan()?windAt(M.lvl):windAt(G.R)),pmax=()=>1.5*qref();
+function legend(){if(!G)return;const p=M.map=='pressure',m=p?pmax():vmax();$('leg').hidden=M.map=='none';$('lgt').textContent=p?'Air pressure, Pa (− suction, + pushing)':'Air speed, m/s';$('lg0').textContent=p?'−'+m.toFixed(0):'0';$('lgm').textContent=p?'0':(m/2).toFixed(0);$('lgx').textContent=(p?'+':'')+m.toFixed(0)}
 
-function paintField(){if(!vel)return;const{nx,ny}=G,d=img.data,k=255/(vmax()/toMS()),n=nx*ny;let mx=0,bad=false;
-  for(let y=0;y<ny;y++){let o=4*(ny-1-y)*nx,i=2*y*nx;for(let x=0;x<nx;x++,i+=2,o+=4){const u=vel[i],v=vel[i+1],s=Math.sqrt(u*u+v*v);if(s>mx)mx=s;else if(!(s>=0))bad=true;
-    const c=4*Math.min(255,(s*k)|0);d[o]=lut[c];d[o+1]=lut[c+1];d[o+2]=lut[c+2];d[o+3]=255}}
-  oc.putImageData(img,0,0);peak=mx;if(bad||mx>.75)unstable()}
+/* the field on show: the live flow, or its average so far */
+const field=()=>M.avg&&mean?mean:live;
+function scan(v){let mx=0;const n=2*G.nx*G.ny;for(let i=0;i<n;i+=2){const s=v[i]*v[i]+v[i+1]*v[i+1];if(s>mx)mx=s;else if(!(s>=0))return NaN}return Math.sqrt(mx)}
+function paint(){const v=field();if(!v||M.map=='none')return;const{nx,ny}=G,d=img.data,n2=2*nx*ny,pr=M.map=='pressure',k=pr?toPa()/pmax()*127.5:255/(vmax()/toMS());
+  for(let y=0;y<ny;y++){let o=4*(ny-1-y)*nx,i=2*y*nx,j=n2+y*nx;for(let x=0;x<nx;x++,i+=2,j++,o+=4){
+    const s=pr?127.5+(v[j]-1)*k:Math.sqrt(v[i]*v[i]+v[i+1]*v[i+1])*k,c=4*(s<0?0:s>255?255:s|0);d[o]=lut[c];d[o+1]=lut[c+1];d[o+2]=lut[c+2];d[o+3]=255}}
+  oc.putImageData(img,0,0)}
 function unstable(){fails=Math.min(fails+1,6);build();toast('The flow became unstable, so it was restarted with a little more damping.')}
-
-function drawField(){cF.clearRect(0,0,W,H);const x0=X(G.x0),y0=Z(G.top),w=G.nx*G.dx*S,h=G.top*S;
-  if($('oC').checked&&vel){cF.imageSmoothingEnabled=true;cF.imageSmoothingQuality='high';cF.drawImage(off,x0,y0,w,h)}
-  else{cF.strokeStyle=css('--grid');cF.lineWidth=1;const g=nice(60/S);cF.beginPath();for(let x=Math.ceil(ix(0)/g)*g;X(x)<W;x+=g){cF.moveTo(X(x),0);cF.lineTo(X(x),Z(0))}for(let z=0;Z(z)>0;z+=g){cF.moveTo(0,Z(z));cF.lineTo(W,Z(z))}cF.stroke()}}
 const nice=v=>{const p=10**Math.floor(Math.log10(v)),m=v/p;return(m<=1?1:m<=2?2:m<=5?5:10)*p};
+function drawField(){cF.clearRect(0,0,W,H);
+  if(M.map!='none'&&field()){cF.imageSmoothingEnabled=true;cF.imageSmoothingQuality='high';cF.drawImage(off,X(G.x0),Z(G.top),G.nx*G.dx*S,G.ny*G.dx*S)}
+  else{cF.strokeStyle=css('--grid');cF.lineWidth=1;const g=nice(60/S),b=plan()?H:Z(0);cF.beginPath();for(let x=Math.ceil(ix(0)/g)*g;X(x)<W;x+=g){cF.moveTo(X(x),0);cF.lineTo(X(x),b)}for(let z=Math.ceil(iz(b)/g)*g;Z(z)>0;z+=g){cF.moveTo(0,Z(z));cF.lineTo(W,Z(z))}cF.stroke()}}
 
-/* ---------- particles: x, z in cells, brightness, life ---------- */
+/* ---------- particles: x, y in cells, unused, life ---------- */
 const PN=1500,pp=new Float32Array(4*PN);
-function spawn(i){const o=4*i;for(let t=0;t<6;t++){pp[o]=Math.random()*(G.nx-2);pp[o+1]=Math.pow(Math.random(),1.35)*(G.ny-2);if(!sim.c.solid[(pp[o+1]|0)*G.nx+(pp[o]|0)])break}pp[o+2]=0;pp[o+3]=40+Math.random()*160}
+function spawn(i){const o=4*i;for(let t=0;t<6;t++){pp[o]=Math.random()*(G.nx-2);pp[o+1]=(plan()?Math.random():Math.pow(Math.random(),1.35))*(G.ny-2);if(!sim.c.solid[(pp[o+1]|0)*G.nx+(pp[o]|0)])break}pp[o+3]=40+Math.random()*160}
 function seed(){for(let i=0;i<PN;i++){spawn(i);pp[4*i+3]*=Math.random()}cP.clearRect(0,0,W,H)}
-function at(x,y){const{nx,ny}=G;x=clamp(x,0,nx-1.001);y=clamp(y,0,ny-1.001);const a=x|0,b=y|0,f=x-a,g=y-b,k=2*(b*nx+a),n=2*nx,A=(1-f)*(1-g),B=f*(1-g),C=(1-f)*g,E=f*g;
-  return[A*vel[k]+B*vel[k+2]+C*vel[k+n]+E*vel[k+n+2],A*vel[k+1]+B*vel[k+3]+C*vel[k+n+1]+E*vel[k+n+3]]}
-function moveParticles(m){if(!$('oP').checked||!vel||!m)return;cP.globalCompositeOperation='destination-out';cP.fillStyle='rgba(0,0,0,.09)';cP.fillRect(0,0,W,H);cP.globalCompositeOperation='source-over';
-  cP.lineWidth=1.25;cP.lineCap='round';cP.strokeStyle=dark()?'rgba(255,255,255,.75)':'rgba(26,8,51,.62)';cP.beginPath();const sub=Math.max(1,Math.ceil(m*ULAT*1.5/1.5)),h=m/sub,cs=G.dx*S,bx=X(G.x0),by=Z(0);
-  for(let i=0;i<PN;i++){const o=4*i;if(--pp[o+3]<0){spawn(i);continue}let x=pp[o],y=pp[o+1];cP.moveTo(bx+(x+.5)*cs,by-(y+.5)*cs);
-    for(let s=0;s<sub;s++){const a=at(x,y),b=at(x+a[0]*h/2,y+a[1]*h/2);x+=b[0]*h;y+=b[1]*h;cP.lineTo(bx+(x+.5)*cs,by-(y+.5)*cs)}
+function at(v,x,y){const{nx,ny}=G;x=clamp(x,0,nx-1.001);y=clamp(y,0,ny-1.001);const a=x|0,b=y|0,f=x-a,g=y-b,c=b*nx+a,k=2*c,n=2*nx,j=2*nx*ny+c,A=(1-f)*(1-g),B=f*(1-g),C=(1-f)*g,E=f*g;
+  return[A*v[k]+B*v[k+2]+C*v[k+n]+E*v[k+n+2],A*v[k+1]+B*v[k+3]+C*v[k+n+1]+E*v[k+n+3],A*v[j]+B*v[j+1]+C*v[j+nx]+E*v[j+nx+1]]}
+function moveParticles(m){const v=field();if(!$('oP').checked||!v||!m)return;cP.globalCompositeOperation='destination-out';cP.fillStyle='rgba(0,0,0,.09)';cP.fillRect(0,0,W,H);cP.globalCompositeOperation='source-over';
+  cP.lineWidth=1.25;cP.lineCap='round';cP.strokeStyle=dark()?'rgba(255,255,255,.75)':'rgba(26,8,51,.62)';cP.beginPath();const sub=Math.max(1,Math.ceil(m*ULAT)),h=m/sub,c=G.dx*S,bx=X(G.x0),by=Z(G.y0);
+  for(let i=0;i<PN;i++){const o=4*i;if(--pp[o+3]<0){spawn(i);continue}let x=pp[o],y=pp[o+1];cP.moveTo(bx+(x+.5)*c,by-(y+.5)*c);
+    for(let s=0;s<sub;s++){const a=at(v,x,y),b=at(v,x+a[0]*h/2,y+a[1]*h/2);x+=b[0]*h;y+=b[1]*h;cP.lineTo(bx+(x+.5)*c,by-(y+.5)*c)}
     if(x<0||x>G.nx-2||y<-.4||y>G.ny-1||sim.c.solid[Math.max(0,y|0)*G.nx+(x|0)]){pp[o+3]=0;continue}pp[o]=x;pp[o+1]=y}
   cP.stroke()}
 
-/* ---------- overlay: ground, building, wind profile, dimensions ---------- */
-let hot=null,drag=null,mouse=null;
-const handles=()=>[{k:'h',x:(M.l+M.r)/2,z:M.h,c:'ns-resize'},{k:'l',x:M.l,z:M.h/2,c:'ew-resize'},{k:'r',x:M.r,z:M.h/2,c:'ew-resize'},{k:'c',x:M.r,z:M.h,c:'nesw-resize'}];
-const PX=62,ps=()=>Math.min(9,W*.16/Math.max(8,windAt(iz(80))));    // wind profile: left edge in px, px per m/s
-const profZ=()=>Math.min(10,iz(110));
+/* ---------- overlay: ground, building, handles, wind, probes, dimensions, load arrow ---------- */
+let tool='V',hot=null,drag=null,mouse=null,draft=null;
+const isBase=(a,b)=>!plan()&&a[1]<.01&&b[1]<.01;
+function handles(){const p=V().pts,h=[],few=p.length<=8;if(few)p.forEach((a,i)=>{const b=p[(i+1)%p.length];if(!isBase(a,b))h.push({k:'e',i,p:T([(a[0]+b[0])/2,(a[1]+b[1])/2]),c:'move'})});p.forEach((a,i)=>h.push({k:'v',i,p:T(a),c:'move'}));
+  if(plan()){const r=ring();h.push({k:'t',p:[r*Math.cos(V().turn*Math.PI/180),r*Math.sin(V().turn*Math.PI/180)],c:'grab'})}return h}
+const ring=()=>Math.max(...V().pts.map(q=>Math.hypot(...q)))+76/S;
+const PX=62,ps=()=>Math.min(9,W*.16/Math.max(8,plan()?windAt(M.lvl)*1.4:windAt(iz(80)))),profZ=()=>plan()?iz(H/2):Math.min(10,iz(110));   // wind profile: left edge in px, px per m/s
 function text(c,s,x,y,al='left',col=css('--ink')){c.font='600 12px system-ui,sans-serif';c.textAlign=al;c.textBaseline='middle';c.lineWidth=4;c.lineJoin='round';c.strokeStyle=css('--panel');c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y)}
-function arrow(c,x0,x1,y,col,w=1.6){c.strokeStyle=c.fillStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x0,y);c.lineTo(x1-5,y);c.stroke();c.beginPath();c.moveTo(x1,y);c.lineTo(x1-8,y-4);c.lineTo(x1-8,y+4);c.fill()}
-function drawUI(){const c=cU,ink=css('--ink'),mem=css('--mem'),n2=css('--neon2'),pan=css('--panel'),gy=Z(0);c.clearRect(0,0,W,H);
-  c.fillStyle=pan;c.fillRect(0,gy,W,H-gy);c.strokeStyle=mem;c.lineWidth=2;c.beginPath();c.moveTo(0,gy);c.lineTo(W,gy);c.stroke();
-  c.save();c.beginPath();c.rect(0,gy,W,9);c.clip();c.lineWidth=1;c.globalAlpha=.55;c.beginPath();for(let x=-10+(ox%12);x<W+12;x+=12){c.moveTo(x,gy+10);c.lineTo(x+10,gy)}c.stroke();c.restore();
-  const bx=X(M.l),bw=(M.r-M.l)*S,by=Z(M.h);c.fillStyle=pan;c.strokeStyle=mem;c.lineWidth=2.5;c.fillRect(bx,by,bw,gy-by);c.strokeRect(bx,by,bw,gy-by);
-  if($('oD').checked){text(c,(M.r-M.l).toFixed(1)+' m',bx+bw/2,gy+20,'center');W<600?text(c,M.h.toFixed(1)+' m',bx+bw/2,by-20,'center'):text(c,M.h.toFixed(1)+' m',bx-10,by+(gy-by)*.25,'right')}
-  handles().forEach(h=>{const on=hot==h.k||drag?.k==h.k;c.beginPath();c.arc(X(h.x),Z(h.z),on?8:6,0,7);c.fillStyle=on?n2:pan;c.fill();c.strokeStyle=n2;c.lineWidth=2;c.stroke()});
-  if($('oW').checked){const k=ps(),zt=iz(70),col=ink;c.globalAlpha=.9;c.strokeStyle=col;c.lineWidth=1.4;c.beginPath();c.moveTo(PX,gy);c.lineTo(PX,70);c.stroke();c.beginPath();
-    for(let i=0;i<=40;i++){const z=zt*i/40,x=PX+windAt(z)*k*(z>0);i?c.lineTo(x,Z(z)):c.moveTo(x,Z(z))}c.stroke();for(let y=gy-26;y>78;y-=30)arrow(c,PX,PX+windAt(iz(y))*k,y,col,1.3);c.globalAlpha=1;
-    const z=profZ(),y=Z(z),x=PX+windAt(z)*k,on=hot=='U'||drag?.k=='U';c.beginPath();c.arc(x,y,on?8:6,0,7);c.fillStyle=on?n2:pan;c.fill();c.strokeStyle=n2;c.lineWidth=2;c.stroke();text(c,M.U.toFixed(1)+' m/s at 10 m',x+13,y)}
+function arrow(c,x0,y0,x1,y1,col,w=1.6,h=8){const l=Math.hypot(x1-x0,y1-y0)||1,a=(x1-x0)/l,b=(y1-y0)/l;c.strokeStyle=c.fillStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1-a*h*.6,y1-b*h*.6);c.stroke();c.beginPath();c.moveTo(x1,y1);c.lineTo(x1-a*h-b*h/2,y1-b*h+a*h/2);c.lineTo(x1-a*h+b*h/2,y1-b*h-a*h/2);c.fill()}
+function dot(c,x,y,on){c.beginPath();c.arc(x,y,on?8:6,0,7);c.fillStyle=on?css('--neon2'):css('--panel');c.fill();c.strokeStyle=css('--neon2');c.lineWidth=2;c.stroke()}
+function drawUI(){const c=cU,ink=css('--ink'),mem=css('--mem'),n2=css('--neon2'),n3=css('--neon3'),pan=css('--panel'),gy=plan()?H-14:Z(0);c.clearRect(0,0,W,H);
+  if(!plan()){c.fillStyle=pan;c.fillRect(0,gy,W,H-gy);c.strokeStyle=mem;c.lineWidth=2;c.beginPath();c.moveTo(0,gy);c.lineTo(W,gy);c.stroke();
+    c.save();c.beginPath();c.rect(0,gy,W,9);c.clip();c.lineWidth=1;c.globalAlpha=.55;c.beginPath();for(let x=-10+(ox%12);x<W+12;x+=12){c.moveTo(x,gy+10);c.lineTo(x+10,gy)}c.stroke();c.restore()}
+  const q=V().pts.map(T),px=q.map(p=>[X(p[0]),Z(p[1])]),b=bounds(q),sg=Math.sign(area(q));
+  c.beginPath();px.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fillStyle=pan;c.fill();c.strokeStyle=mem;c.lineWidth=2.5;c.lineJoin='round';c.stroke();
+  const mids=px.map((a,i)=>{const e=px[(i+1)%px.length],l=Math.hypot(e[0]-a[0],e[1]-a[1])||1;return{x:(a[0]+e[0])/2,y:(a[1]+e[1])/2,l,n:[-sg*(e[1]-a[1])/l,sg*(e[0]-a[0])/l],m:l/S}});
+  if($('oL').checked)mids.forEach((m,i)=>{if(!G.L.used[i]||m.l<30)return;c.font='600 11px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillStyle=css('--mut');c.fillText(i+1,m.x-m.n[0]*15,m.y-m.n[1]*15)});
+  if($('oD').checked){if(plan())mids.forEach(m=>{if(m.l>34)text(c,m.m.toFixed(1)+' m',m.x+m.n[0]*22,m.y+m.n[1]*16,m.n[0]>.5?'left':m.n[0]<-.5?'right':'center')});
+    else{text(c,(b.x1-b.x0).toFixed(1)+' m',X((b.x0+b.x1)/2),gy+20,'center');const y=Z(b.y1);W<600?text(c,b.y1.toFixed(1)+' m',X((b.x0+b.x1)/2),y-20,'center'):text(c,b.y1.toFixed(1)+' m',X(b.x0)-12,y+(gy-y)*.25,'right')}}
+  if(plan()&&tool=='V'){c.strokeStyle=n2;c.globalAlpha=.45;c.lineWidth=1;c.setLineDash([4,5]);c.beginPath();c.arc(X(0),Z(0),ring()*S,0,7);c.stroke();c.setLineDash([]);c.globalAlpha=1}
+  if(tool=='V')handles().forEach(h=>{const id=h.k+(h.i??''),on=hot==id||drag?.id==id,x=X(h.p[0]),y=Z(h.p[1]);if(h.k=='e'&&!on){c.beginPath();c.arc(x,y,4,0,7);c.fillStyle=pan;c.fill();c.strokeStyle=n2;c.lineWidth=1.5;c.stroke()}else dot(c,x,y,on);if(h.k=='t')text(c,'Turn '+V().turn+'°',x+13,y)});
+  if($('oA').checked&&A.n){const l=loads();if(l){const k=46,fx=l[0].c*k,fy=l[1].c*k*(plan()?1:G.w/G.ref),x=X((b.x0+b.x1)/2),y=Z((b.y0+b.y1)/2),n=Math.hypot(fx,fy);if(n>4){arrow(c,x,y,x+fx,y-fy,css('--panel'),7,17);arrow(c,x,y,x+fx,y-fy,n3,3,13);text(c,fmt(n/k*qref()*G.ref/1e3)+' kN/m',x+fx+(fx<0?-8:8),y-fy-10,fx<0?'right':'left')}}}
+  if($('oW').checked){const k=ps(),y0=plan()?H-90:gy,zt=iz(70);c.globalAlpha=.9;c.strokeStyle=ink;c.lineWidth=1.4;c.beginPath();c.moveTo(PX,y0);c.lineTo(PX,70);c.stroke();c.beginPath();
+    for(let i=0;i<=60;i++){const z=iz(y0)+(zt-iz(y0))*(i/60)**2,x=PX+free(z)*k;i?c.lineTo(x,Z(z)):c.moveTo(x,Z(z))}c.stroke();for(let y=y0-26;y>78;y-=30)arrow(c,PX,y,PX+free(iz(y))*k,y,ink,1.3);c.globalAlpha=1;
+    const z=profZ(),x=PX+free(z)*k;dot(c,x,Z(z),hot=='U'||drag?.id=='U');text(c,plan()?windAt(M.lvl).toFixed(1)+' m/s at '+M.lvl+' m up':M.U.toFixed(1)+' m/s at 10 m',x+13,Z(z))}
+  M.probes[M.view].forEach((p,i)=>{const x=X(p[0]),y=Z(p[1]),r=read(p);c.beginPath();c.arc(x,y,5,0,7);c.fillStyle=n3;c.fill();c.strokeStyle=pan;c.lineWidth=2;c.stroke();text(c,'P'+(i+1)+(r?'  '+r.s.toFixed(1)+' m/s · '+r.k.toFixed(2)+'× · '+sgn(r.p,0)+' Pa':'  no air here'),x+11,y-10)});
+  if(draft){const p=draft.box?[[draft.a[0],draft.a[1]],[draft.b[0],draft.a[1]],[draft.b[0],draft.b[1]],[draft.a[0],draft.b[1]]]:draft.pts.concat(mouse?[snap(mouse)]:[]);c.beginPath();p.forEach((q,i)=>i?c.lineTo(X(q[0]),Z(q[1])):c.moveTo(X(q[0]),Z(q[1])));if(draft.box)c.closePath();c.strokeStyle=n3;c.lineWidth=2;c.setLineDash([6,4]);c.stroke();c.setLineDash([]);
+    if(draft.box){const b=bounds(p);text(c,(b.x1-b.x0).toFixed(1)+' × '+(b.y1-b.y0).toFixed(1)+' m',X(b.x1)+10,Z(b.y1))}else draft.pts.forEach((q,i)=>dot(c,X(q[0]),Z(q[1]),i==0&&draft.pts.length>2))}
   const L=nice(90/S),x1=W-18,yy=H-12;c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.moveTo(x1-L*S,yy-4);c.lineTo(x1-L*S,yy);c.lineTo(x1,yy);c.lineTo(x1,yy-4);c.stroke();text(c,L+' m',x1-L*S-8,yy-3,'right')}
-function chip(){const c=$('chip');if(!mouse||!vel||drag){c.hidden=true;return}const x=ix(mouse[0]),z=iz(mouse[1]);if(z<=0||z>G.top||x<G.x0||x>G.x0+G.nx*G.dx||(x>M.l&&x<M.r&&z<M.h)){c.hidden=true;return}
-  const v=at((x-G.x0)/G.dx-.5,z/G.dx-.5),s=Math.hypot(...v)*toMS();c.innerHTML='<b>'+s.toFixed(1)+' m/s</b>'+(v[0]<-.002?' reversed':'')+' · '+(s/windAt(z)).toFixed(2)+'× the free wind · '+z.toFixed(1)+' m up';c.hidden=false;
+const sgn=(v,d)=>{const s=Math.abs(v).toFixed(d);return(+s==0?'':v<0?'−':'+')+s},fmt=v=>{const a=Math.abs(v);return(v<0&&+a.toPrecision(3)?'−':'')+(a>=100?a.toFixed(0):a>=10?a.toFixed(1):a.toFixed(2))};
+/* speed, multiple of the undisturbed wind and pressure at a point; null inside the building or outside the tunnel */
+function read(p){const v=field();if(!v)return null;const x=(p[0]-G.x0)/G.dx,y=(p[1]-G.y0)/G.dx;if(x<0||y<0||x>=G.nx||y>=G.ny||sim.c.solid[(y|0)*G.nx+(x|0)])return null;const a=at(v,x-.5,y-.5),s=Math.hypot(a[0],a[1])*toMS();return{s,k:s/free(p[1]),p:(a[2]-1)*toPa(),back:a[0]<-.002}}
+function chip(){const c=$('chip'),p=mouse&&!drag&&!draft&&[ix(mouse[0]),iz(mouse[1])],r=p&&read(p);if(!r){c.hidden=true;return}
+  c.innerHTML='<b>'+r.s.toFixed(1)+' m/s</b>'+(r.back?' reversed':'')+' · '+r.k.toFixed(2)+'× the free wind · '+sgn(r.p,0)+' Pa'+(plan()?'':' · '+p[1].toFixed(1)+' m up')+(M.avg&&mean?' · average':'');c.hidden=false;
   c.style.left=clamp(mouse[0]+16,4,Math.max(4,W-c.offsetWidth-6))+'px';c.style.top=clamp(mouse[1]+18,4,H-34)+'px'}
 
 /* ---------- main loop ---------- */
 let last=0,rT=0,rS=0,uiT=0;
-async function advance(m){const g=gen,t=performance.now();flying++;try{sim.step(m);const v=await sim.read();if(g!=gen||!v)return;vel=v;clock+=m*dtp();rS+=m*dtp();paintField();if(g!=gen)return;moveParticles(m);dirty=true;
-    const ms=performance.now()-t;if(sim.kind=='gpu')cap=clamp(ms>45?cap*.8:ms<28?cap+1:cap,2,64)|0;else cap=clamp(Math.round(m*13/Math.max(ms,.5)),1,40)}
+async function advance(m){const g=gen,t=performance.now();flying++;try{sim.step(m);const o=await sim.read();if(g!=gen||!o)return;live=o.vel;rS+=m*dtp();peak=scan(live);if(!(peak<.75)){unstable();return}
+    record(o,m);if(A.n&&(M.avg||!mean)){mean=mean||new Float32Array(A.sum.length);for(let i=0;i<mean.length;i++)mean[i]=A.sum[i]/A.n}
+    paint();moveParticles(m);dirty=true;
+    const ms=performance.now()-t;if(sim.kind=='gpu')cap=clamp(ms>45?cap*.8:ms<28?cap+2:cap,2,160)|0;else cap=clamp(Math.round(m*13/Math.max(ms,.5)),1,40)}
   finally{flying--}}
-function loop(t){const dt=Math.min(.05,(t-last)/1e3);last=t;
-  if(sim){if(playing&&!document.hidden){want=Math.min(want+dt*M.spd/dtp(),2*cap);const m=Math.min(want|0,cap);if(m>0&&flying<(sim.kind=='gpu'?2:1)){want-=m;advance(m)}}
-    if(dirty){drawField();drawUI();chip();dirty=false}
-    if(t-uiT>400){if(playing&&t-rT<3000)rate=rate*.5+.5*rS/((t-rT)/1e3);rS=0;rT=t;uiT=t;info()}}
+function loop(t){const dt=clamp((t-last)/1e3,0,.05);last=t;
+  if(sim){if(playing&&!document.hidden){want=M.spd?Math.min(want+dt*M.spd/dtp(),2*cap):2*cap;const m=Math.min(want|0,cap);if(m>0&&flying<(sim.kind=='gpu'?2:1)){want-=m;advance(m)}}
+    if(dirty){drawField();drawUI();chip();dirty=false}terminal(t);
+    if(t-uiT>400){const s=(t-rT)/1e3;if(playing&&s>0&&s<3)rate=rate*.5+.5*rS/s;rS=0;rT=t;uiT=t;info()}}
   requestAnimationFrame(loop)}
-function info(){const p=passes()/2,ok=p>=1;$('iFlow').textContent=ok?'Developed':'Settling, '+Math.floor(p*100)+'%';$('bar').firstElementChild.style.width=Math.min(100,p*100)+'%';
-  $('iMax').textContent=vel?(peak*toMS()).toFixed(1)+' m/s':'–';$('iRate').textContent=!playing?'Paused':rate?(rate<.95*M.spd?rate.toFixed(1)+'× (as fast as it can)':M.spd+'× real time'):'–';$('iDev').textContent=devText}
+/* the settling readout: types itself out, then flashes until the start-up flow has cleared */
+const term={t:0,s:''},LINE='SIMULATION SETTLING';
+function terminal(t){const e=$('term'),p=run/turnover()/SETTLE,show=p<1&&$('oS').checked;if(e.hidden==show)e.hidden=!show;if(!show)return;
+  const n=clamp((t-term.t)/32|0,0,LINE.length),bar=Math.floor(p*20),s=n+'|'+bar+'|'+Math.floor(p*100)+playing;if(s==term.s)return;term.s=s;
+  $('t1').textContent=LINE.slice(0,n);$('t1').parentNode.classList.toggle('blink',n==LINE.length&&playing);$('t2').textContent='['+'█'.repeat(bar)+'░'.repeat(20-bar)+'] '+String(Math.floor(p*100)).padStart(3)+'%';$('t3').textContent=playing?'clearing start-up flow, averages on hold':'paused'}
+function info(){if(!G)return;const p=run/turnover()/SETTLE,ok=settled(),d=done();$('iFlow').textContent=ok?'Developed':'Settling, '+Math.floor(p*100)+'%';$('bar').firstElementChild.style.width=Math.min(100,(ok?d:p)*100)+'%';
+  $('iAvg').textContent=!ok?'Start once settled':d<1?'Building up, '+Math.floor(d*100)+'%':'Ready';
+  $('iMax').textContent=live?(peak*toMS()).toFixed(1)+' m/s':'–';$('iRate').textContent=!playing?'Paused':rate>0?(M.spd&&rate>.95*M.spd?M.spd+'× real time':rate.toFixed(1)+'× (as fast as it can)'):'Starting';$('iDev').textContent=devText;table()}
 let tT=0;function toast(s){const e=$('toast');e.textContent=s;e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>e.hidden=true,6000)}
 
-/* ---------- editing ---------- */
-function fields(){for(const[i,v]of[['bh',M.h],['bw',M.r-M.l],['ws',M.U],['wr',M.U]])if(document.activeElement!=$(i))$(i).value=+v.toFixed(2);$('ql').value=M.ql;$('spd').value=M.spd;legend();dirty=true}
-const lim=()=>{M.h=clamp(M.h,3,150);const w=clamp(M.r-M.l,Math.max(.5,.15*M.h),6*M.h);M.r=M.l+w};
-function shape(refit){lim();fails=0;build();if(refit)fit();else clearP();fields()}
-function setWind(u){M.U=clamp(u||10,1,40);fields()}
-$('bh').onchange=e=>{M.h=+e.target.value||M.h;shape(true)};$('bw').onchange=e=>{M.r=M.l+(+e.target.value||M.r-M.l);shape(true)};
-$('ws').onchange=e=>setWind(+e.target.value);$('wr').oninput=e=>setWind(+e.target.value);
-$('ql').onchange=e=>{M.ql=+e.target.value;shape()};$('spd').onchange=e=>{M.spd=+e.target.value;want=0};
-PRE.forEach((p,i)=>$('pre').add(new Option(p[0],i)));$('pre').onchange=e=>{const p=PRE[e.target.value];if(!p)return;M.l=0;M.r=p[1];M.h=p[2];shape(true);e.target.value=''};
-const setPlay=p=>{playing=p;$('play').textContent=p?'❚❚ Pause':'▶ Play';$('play').classList.toggle('on',p);info()};
-$('play').onclick=()=>setPlay(!playing);$('step').onclick=()=>{setPlay(false);if(!flying)advance(Math.max(1,Math.min(cap,Math.round(M.spd/60/dtp()))))};$('again').onclick=()=>{build();clearP()};$('fit').onclick=fit;
-['oC','oW','oD'].forEach(i=>$(i).onchange=()=>{dirty=true;$('leg').hidden=!$('oC').checked});$('oP').onchange=()=>clearP();
-$('theme').onclick=()=>{document.documentElement.dataset.theme=dark()?'light':'dark';colours()};new MutationObserver(colours).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',colours);
-addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY/.test(e.target.tagName)&&e.target.type!='checkbox'||$('dlg').open||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase(),b={' ':'play','.':'step',r:'again',f:'fit'}[k];if(b){e.preventDefault();$(b).click()}});
+/* ---------- loads panel ---------- */
+const describe=()=>{const b=bounds(V().pts),t=TERRAIN.find(a=>a[0]==M.z0);return V().name+', '+(b.x1-b.x0).toFixed(1)+' × '+(b.y1-b.y0).toFixed(1)+' m'+(V().turn?', turned '+V().turn+'°':'')+', '+M.U+' m/s, '+t[1].toLowerCase()+(plan()?', '+M.lvl+' m up':'')};
+let shown='';
+function table(){if(!$('loads').open)return;const l=A.n?loads():null,q=qref()/1e3,r=done()>=1,base=M.base[M.view];let h='';
+  if(!l)h='<p class="note">'+(settled()?'Collecting loads…':'Loads appear once the flow has settled.')+'</p>';
+  else{h='<table><tr><th>'+(plan()?'Per metre of height':'Per metre of length')+'</th><th>Average</th><th>Peak</th><th>Coef.</th></tr>'+l.map(o=>`<tr><td>${o.n}<small>${o.u}</small></td><td>${fmt(o.c*q*o.size)}<small>± ${fmt(o.pm*q*o.size)}</small></td><td>${fmt(o.pk*q*o.size)}</td><td>${sgn(o.c,2)}</td></tr>`).join('')+'</table>';}
+  if(base){h+='<h3>Against the baseline</h3><p class="note">Baseline: '+base.text+(base.ql!=M.ql?'. <b>It used a different grid detail</b>, so part of any change is the grid.':'')+'</p>';
+    if(l){h+='<table><tr><th>Load</th><th>Baseline</th><th>Now</th><th>Change</th><th>Coef.</th></tr>'+l.map((o,i)=>{const b=base.rows[i],B=b.c*b.f,N=o.c*q*o.size,pm=Math.hypot(b.pm*b.f,o.pm*q*o.size),cp=Math.hypot(b.pm,o.pm),ch=(a,c,e)=>!r?'…':Math.abs(a-c)<=e||!c?'<span class="same">no clear difference</span>':sgn(100*(a-c)/Math.abs(c),0)+'%';
+      return`<tr><td>${o.n}</td><td>${fmt(B)}</td><td>${fmt(N)}</td><td>${ch(N,B,pm)}</td><td>${ch(o.c,b.c,cp)}</td></tr>`}).join('')+'</table><p class="note">'+(r?'Changes smaller than the ± ranges are not counted.':'Changes appear when the averages are ready.')+' “Coef.” compares the shapes alone, leaving out size and wind speed.</p>'}}
+  if(l){const k=toPa()*3,f=G.L.w.map((w,i)=>({i,w,n:-(A.face[2*i]*w.n[0]+A.face[2*i+1]*w.n[1])/A.n})).filter(o=>G.L.used[o.i]);
+    h+='<table><tr><th>Wall or roof face</th><th>Average pressure</th><th>Load, kN/m</th></tr>'+f.map(o=>`<tr><td>Face ${o.i+1}<small>${(o.w.l*G.dx).toFixed(1)} m</small></td><td>${sgn(o.n/o.w.l*k,0)} Pa</td><td>${sgn(o.n*k*G.dx/1e3,2)}</td></tr>`).join('')+'</table><p class="note">+ pushes on the face, − pulls it outwards.</p>'}
+  if(h!=shown){shown=h;$('ltab').innerHTML=h}$('bBase').textContent=base?'Replace baseline':'Set as baseline';$('bClr').hidden=!base}
+$('bBase').onclick=()=>{const l=A.n&&loads();if(!l||done()<1){toast('Wait until “Averages” in the Info panel says Ready, then set the baseline.');return}const q=qref()/1e3;M.base[M.view]={text:describe(),ql:M.ql,rows:l.map(o=>({c:o.c,pm:o.pm,f:q*o.size}))};info();toast('Baseline set. Change anything and compare.')};
+$('bClr').onclick=()=>{delete M.base[M.view];info()};$('loads').ontoggle=()=>info();
 
-/* ---------- canvas: drag handles, drag empty space to pan, wheel to zoom ---------- */
-const pos=e=>{const b=ui.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
-function pick(p,r){if($('oW').checked&&Math.hypot(p[0]-PX-windAt(profZ())*ps(),p[1]-Z(profZ()))<r)return{k:'U',c:'ew-resize'};let best=null,d0=r;handles().forEach(h=>{const d=Math.hypot(p[0]-X(h.x),p[1]-Z(h.z));if(d<d0){d0=d;best=h}});return best}
-ui.onpointerdown=e=>{const p=pos(e),h=e.button==0&&pick(p,e.pointerType=='touch'?24:14);ui.setPointerCapture(e.pointerId);drag=h?{k:h.k,m:{...M},ps:ps()}:{k:'pan',p,ox,oy};if(!h)ui.style.cursor='grabbing';dirty=true};
-ui.onpointermove=e=>{const p=pos(e);mouse=e.pointerType=='touch'?null:p;dirty=true;
-  if(!drag){const h=pick(p,14);hot=h?.k||null;ui.style.cursor=h?.c||'grab';return}
+/* ---------- editing ---------- */
+function fields(){const b=bounds(V().pts);for(const[i,v]of[['bh',b.y1-(plan()?b.y0:0)],['bw',b.x1-b.x0],['ws',M.U],['wr',M.U],['tn',V().turn],['tr',V().turn],['lv',M.lvl]])$(i).value=+v.toFixed(2);
+  $('ql').value=M.ql;$('spd').value=M.spd;$('z0').value=M.z0;$('map').value=M.map;$('sd').value=V().turn?180:0;$('avg').value=+M.avg;document.body.dataset.view=M.view;$('hl').textContent=plan()?'Size across':'Height';$('wl').textContent=plan()?'Size along':'Width';
+  for(const[i,v]of[['vS','S'],['vP','P']]){$(i).classList.toggle('on',M.view==v);$(i).setAttribute('aria-pressed',M.view==v)}for(const k of'VBGP'){$('t'+k).classList.toggle('on',tool==k);$('t'+k).setAttribute('aria-pressed',tool==k)}legend();dirty=true}
+/* keeps the size within what the grid can show, and keeps the building centred on its turning point */
+function limits(){const v=V(),b=bounds(v.pts),w=b.x1-b.x0,h=b.y1-(plan()?b.y0:0),h1=clamp(h,3,150),w1=clamp(w,plan()?.1*h1:Math.max(.5,.15*h1),plan()?150:6*h1);scale(w1/w,h1/h);
+  const c=bounds(v.pts),o=[(c.x0+c.x1)/2,plan()?(c.y0+c.y1)/2:0],d=T(o);v.pts=v.pts.map(p=>[p[0]-o[0],p[1]-o[1]]);ox+=d[0]*S;oy-=d[1]*S;M.probes[M.view]=M.probes[M.view].map(p=>[p[0]-d[0],p[1]-d[1]])}
+function scale(a,b){const v=V(),c=bounds(v.pts),m=(c.x0+c.x1)/2,n=plan()?(c.y0+c.y1)/2:0;v.pts=v.pts.map(p=>[m+(p[0]-m)*a,n+(p[1]-n)*b])}
+function shape(refit){limits();fails=0;build();if(!plan())M.h=G.h;if(refit)fit();else clearP();fields();info()}
+function setWind(u){M.U=clamp(u||10,1,40);fields();if(field())paint()}
+const span=()=>{const b=bounds(V().pts);return[b.x1-b.x0,b.y1-(plan()?b.y0:0)]};
+$('bh').onchange=e=>{const v=+e.target.value;if(v>0){scale(1,v/span()[1]);V().name='Edited shape';shape(true)}};$('bw').onchange=e=>{const v=+e.target.value;if(v>0){scale(v/span()[0],1);V().name='Edited shape';shape(true)}};
+$('ws').onchange=e=>setWind(+e.target.value);$('wr').oninput=e=>setWind(+e.target.value);$('lv').onchange=e=>{M.lvl=clamp(+e.target.value||10,2,150);setWind(M.U)};
+const turn=(a,live)=>{V().turn=((Math.round(a)%360)+360)%360;if(live){sim.setSolid(mask());links();settle();fields()}else shape()};
+$('tn').onchange=e=>turn(+e.target.value||0);$('tr').oninput=e=>turn(+e.target.value,true);$('tr').onchange=e=>turn(+e.target.value);$('sd').onchange=e=>turn(+e.target.value);
+$('z0').onchange=e=>{M.z0=+e.target.value;plan()?setWind(M.U):shape()};$('ql').onchange=e=>{M.ql=+e.target.value;shape()};$('spd').onchange=e=>{M.spd=+e.target.value;want=0};
+$('map').onchange=e=>{M.map=e.target.value;colours();dirty=true};$('avg').onchange=e=>{M.avg=e.target.value=='1';if(M.avg&&!settled())toast('The average is collected once the flow has settled. Showing the live flow until then.');if(M.avg&&A.n){mean=mean||new Float32Array(A.sum.length);for(let i=0;i<mean.length;i++)mean[i]=A.sum[i]/A.n}paint();clearP()};
+function presets(){$('pre').length=1;PRE[M.view].forEach((p,i)=>$('pre').add(new Option(p[0],i)))}
+$('pre').onchange=e=>{const p=PRE[M.view][e.target.value];if(!p)return;V().pts=p[1];V().name=p[0];V().turn=0;shape(true);e.target.value=''};
+const setView=v=>{if(M.view==v)return;M.view=v;draft=null;presets();shape(true)};$('vS').onclick=()=>setView('S');$('vP').onclick=()=>setView('P');
+const HINT={B:'Drag out a rectangle. It replaces the building.',G:'Click each corner, then click the first corner again (or press Enter) to finish. Esc cancels.',P:'Click in the air to drop a probe. Click a probe to remove it.'};
+const setTool=k=>{tool=k;draft=null;hot=null;ui.style.cursor=k=='V'?'grab':'crosshair';if(HINT[k])toast(HINT[k]);fields()};for(const k of'VBGP')$('t'+k).onclick=()=>setTool(k);
+const setPlay=p=>{playing=p;$('play').textContent=p?'❚❚ Pause':'▶ Play';$('play').classList.toggle('on',p);info()};
+$('play').onclick=()=>setPlay(!playing);$('step').onclick=()=>{setPlay(false);if(!flying)advance(Math.max(1,Math.min(cap,Math.round((M.spd||4)/60/dtp()))))};$('again').onclick=()=>{build();clearP()};$('fit').onclick=fit;
+['oW','oD','oL','oA','oS'].forEach(i=>$(i).onchange=()=>dirty=true);$('oP').onchange=()=>clearP();
+$('theme').onclick=()=>{document.documentElement.dataset.theme=dark()?'light':'dark'};new MutationObserver(colours).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',colours);
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY/.test(e.target.tagName)&&e.target.type!='checkbox'&&!(draft&&/Enter|Escape/.test(e.key))||$('dlg').open||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+  if(k=='enter'&&draft?.pts){e.preventDefault();finish();return}if(k=='escape'){setTool('V');return}
+  const b={' ':'play','.':'step',r:'again',f:'fit',v:'tV',b:'tB',g:'tG',p:'tP','1':'vS','2':'vP'}[k];if(b){e.preventDefault();$(b).click()}});
+
+/* ---------- canvas: drag handles, draw, probe, drag empty space to pan, wheel to zoom ---------- */
+const pos=e=>{const b=ui.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]},near=v=>Math.round(v*2)/2,snap=p=>[near(ix(p[0])),plan()?near(iz(p[1])):Math.max(0,near(iz(p[1])))];
+function pick(p,r){if($('oW').checked&&Math.hypot(p[0]-PX-free(profZ())*ps(),p[1]-Z(profZ()))<r)return{k:'U',id:'U',c:'ew-resize'};let best=null,d0=r;handles().forEach(h=>{const d=Math.hypot(p[0]-X(h.p[0]),p[1]-Z(h.p[1]));if(d<=d0){d0=d;best=h}});if(best)best.id=best.k+(best.i??'');return best}
+function finish(){const p=draft.box?(b=>b.x1-b.x0>=.5&&b.y1-b.y0>=1?[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]]:null)(bounds([draft.a,draft.b])):draft.pts;draft=null;dirty=true;
+  if(!p||!simple(p)){toast('That shape cannot be used. Its sides must not cross, and it needs at least three corners.');return}
+  if(!plan())for(const q of p)if(q[1]<1.5)q[1]=0;
+  V().pts=area(p)<0?p.reverse():p;V().turn=0;V().name='Drawn shape';tool='V';ui.style.cursor='grab';shape()}
+ui.onpointerdown=e=>{const p=pos(e),w=[ix(p[0]),iz(p[1])],touch=e.pointerType=='touch';if(document.activeElement!=ui)document.activeElement?.blur?.();
+  if(e.button==0&&tool=='P'){const l=M.probes[M.view],i=l.findIndex(q=>Math.hypot(X(q[0])-p[0],Z(q[1])-p[1])<(touch?22:12));if(i>=0)l.splice(i,1);else if(!plan()&&w[1]<=0)return;else if(l.length>=8)toast('Up to 8 probes. Click one to remove it.');else l.push(w);dirty=true;return}
+  if(e.button==0&&tool=='G'){const s=snap(p);if(!draft)draft={pts:[]};const f=draft.pts[0];mouse=touch?null:p;dirty=true;if(draft.pts.length>2&&Math.hypot(X(f[0])-p[0],Z(f[1])-p[1])<(touch?24:12)){finish();return}const l=draft.pts.at(-1);if(!l||l[0]!=s[0]||l[1]!=s[1])draft.pts.push(s);return}
+  ui.setPointerCapture(e.pointerId);if(e.button==0&&tool=='B'){const a=snap(p);if(!plan())a[1]=0;draft={box:true,a,b:a};drag={k:'box'};return}
+  const h=e.button==0&&tool=='V'&&pick(p,touch?24:14);drag=h?{...h,ps:ps(),from:w,pts:V().pts}:{k:'pan',p,ox,oy};if(!h)ui.style.cursor='grabbing';dirty=true};
+ui.onpointermove=e=>{const p=pos(e);mouse=e.pointerType=='touch'?null:p;dirty=true;const w=[ix(p[0]),iz(p[1])];
+  if(!drag){if(tool=='V'){const h=pick(p,14);hot=h?.id||null;ui.style.cursor=h?.c||'grab'}return}
+  if(drag.k=='box'){draft.b=snap(p);return}
   if(drag.k=='pan'){ox=drag.ox+p[0]-drag.p[0];oy=drag.oy+p[1]-drag.p[1];clearP();return}
-  if(drag.k=='U'){setWind(Math.round((p[0]-PX)/drag.ps/Math.pow(profZ()/10,ALPHA)*2)/2);return}
-  const q=v=>Math.round(v*2)/2,mn=Math.max(.5,.15*M.h);if(drag.k=='h'||drag.k=='c')M.h=clamp(q(iz(p[1])),3,Math.min(150,.6*G.top));if(drag.k=='r'||drag.k=='c')M.r=Math.max(M.l+mn,q(ix(p[0])));if(drag.k=='l')M.l=Math.min(M.r-mn,q(ix(p[0])));
-  sim.setSolid(mask());drag.moved=1;fields()};
-const drop=()=>{const d=drag;drag=null;dirty=true;ui.style.cursor='grab';if(d?.moved)shape()};
+  if(drag.k=='U'){const u=(p[0]-PX)/drag.ps;setWind(near(u*M.U/free(profZ())));return}
+  if(drag.k=='t'){const a=Math.round(Math.atan2(w[1],w[0])*36/Math.PI)*5;if((a+360)%360!=V().turn){turn(a,true);drag.moved=1}return}
+  const q=Ti(w),n=drag.pts.map(a=>[...a]),i=drag.i;
+  if(drag.k=='v')n[i]=[near(q[0]),plan()?near(q[1]):Math.max(0,near(q[1]))];
+  else{const j=(i+1)%n.length,a=n[i],b=n[j],l=Math.hypot(b[0]-a[0],b[1]-a[1]),m=[(b[1]-a[1])/l,-(b[0]-a[0])/l],f=Ti(drag.from),d=near((q[0]-f[0])*m[0]+(q[1]-f[1])*m[1]);for(const o of[a,b])if(!plan()&&o[1]<.01&&Math.abs(m[0])>.2)o[0]+=d/m[0];else{o[0]+=d*m[0];o[1]+=d*m[1];if(!plan())o[1]=Math.max(0,o[1])}}
+  const b=bounds(n.map(T));if(!simple(n)||area(n)*area(drag.pts)<0||b.y1>G.top-.3*G.ny*G.dx||b.x0<G.x0+2*G.R||b.x1>G.x0+.8*G.nx*G.dx||(plan()&&b.y0<G.y0+.3*G.ny*G.dx))return;
+  V().pts=n;V().name='Edited shape';sim.setSolid(mask());links();settle();drag.moved=1;fields()};
+const drop=()=>{const d=drag;drag=null;dirty=true;if(tool=='V')ui.style.cursor='grab';if(d?.k=='box'){finish();return}if(d?.moved)shape()};
 ui.onpointerup=drop;ui.onpointercancel=drop;ui.onpointerleave=()=>{mouse=null;dirty=true};ui.oncontextmenu=e=>e.preventDefault();
-ui.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e),k=clamp(Math.exp(-e.deltaY*.0015),.5,2),s=clamp(S*k,W/(60*M.h),60*H/M.h/10),f=s/S;ox=p[0]-(p[0]-ox)*f;oy=p[1]-(p[1]-oy)*f;S=s;clearP()},{passive:false});
+ui.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e),k=clamp(Math.exp(-e.deltaY*.0015),.5,2),s=clamp(S*k,W/(60*G.R),6*H/G.R),f=s/S;ox=p[0]-(p[0]-ox)*f;oy=p[1]-(p[1]-oy)*f;S=s;clearP()},{passive:false});
 
 /* ---------- dialogs ---------- */
 const show=h=>{$('dlgB').innerHTML=h;if(!$('dlg').open)$('dlg').showModal()};
-$('bAbout').onclick=()=>show(`<h3>About Wind Pusher v0.1</h3><p>It shows wind flowing over a building, cut through from front to back. The air is simulated live, so the swirls behind the building form, break away and drift off as you watch.</p>
-<h4>What it can tell you</h4><ul><li>Where the air separates from the roof edge, speeds up over the top and turns back on itself behind the building.</li><li>How that pattern changes when you change the building’s height or width.</li></ul>
-<h4>Limits</h4><ul><li><b>It exaggerates.</b> The view treats the building as endlessly long, so air cannot escape round the sides. Expect a larger, more violent wake than a real building has.</li><li><b>It is not for design.</b> The grid is too coarse for full-scale turbulence near surfaces. Use it to compare and understand.</li><li>The incoming wind is steady, with no gusts. The gustiness you see is made by the building.</li></ul>
-<h4>Method</h4><p>Two-dimensional lattice Boltzmann method (D2Q9, two relaxation times, regularised) with a Smagorinsky large-eddy model. The wind follows a power law with exponent ${ALPHA}, typical of open country. The space is ${TALL} building heights tall, so the building always blocks the same share of it. “Settling” ends once the wind has crossed the space twice.</p>
-<h4>Controls</h4><p>Drag the round handles to reshape the building or change the wind. Drag empty space to move the view and scroll to zoom. Space plays and pauses, full stop steps, R restarts, F fits.</p>`);
-$('bChk').onclick=async()=>{show('<h3>Verification</h3><p>Running the checks…</p>');const was=playing;setPlay(false);await new Promise(r=>setTimeout(r,60));
-  try{const cpu=c=>new CpuSim(c),card=gpu&&(c=>new GpuSim(gpu.device,gpu.pipe,c)),r=await CHECKS.channel(card||cpu),pair=card?await CHECKS.pair(card,cpu):null;
+$('bAbout').onclick=()=>show(`<h3>About Wind Pusher v0.2</h3><p>It shows wind flowing over a building (Section, cut from front to back) or around it (Plan, cut level with the ground). The air is simulated live.</p>
+<h4>Limits</h4><ul><li><b>It exaggerates.</b> Air in Section cannot escape round the sides, and air in Plan cannot escape over the top. Loads are usually higher than on the real building.</li><li><b>It is not for design.</b> The grid is too coarse for full-scale turbulence near surfaces. Differences between similar shapes are more dependable than the values themselves.</li><li>The incoming wind is steady. The gusts you see are made by the building, so the peaks leave out natural gusts.</li><li>Sloping walls are built from small steps, which adds a little friction.</li></ul>
+<h4>Wind</h4><p>Wind speed is set 10 m above the ground at the building. The ground roughness decides how it changes with height (logarithmic law, roughness lengths ${TERRAIN.map(t=>t[0]+' m').join(', ')}). In Plan it sets the wind speed at the level you choose. Close to the ground, the wind slows by up to about a fifth more on its way to the building.</p><p>The building turns and the wind always blows from left to right, as in a wind tunnel.</p>
+<h4>Loads</h4><p>Loads are added up from the air’s pressure and friction on every wall cell. Pressure is measured from the undisturbed air, and the inside of the building is taken to be at that pressure. Section loads are per metre of building length, with overturning about the middle of the base at ground level. Plan loads are per metre of height, with twist about the centre of the outline, clockwise positive.</p><p>Coefficient = load ÷ (½ × ${AIR} kg/m³ × wind speed² × size). The speed is at roof height in Section and at the chosen level in Plan. The size is the height for push, the width for uplift, and the size across the wind in Plan; moments use the height or that size squared.</p><p>The ± range covers how much the average still wanders, at about 95% confidence. It does not cover the limits above.</p>
+<h4>Settling and averages</h4><p>The flow starts from an ideal flow round the building and settles for ${SETTLE} turnovers. A turnover is the time wind takes to travel one building size. Averages are ready after ${ENOUGH} more and keep improving.</p>
+<h4>Method</h4><p>Two-dimensional lattice Boltzmann method (D2Q9, two relaxation times, regularised) with a Smagorinsky large-eddy model. The space grows with the building, so a taller building is not penalised for filling more of it. Layers at the open edges absorb pressure waves.</p>
+<h4>Keys</h4><p>1 Section, 2 Plan, V select, B rectangle, G polygon, P probe, Space play or pause, full stop step, R restart, F fit. Drag empty space to move the view and scroll to zoom.</p>`);
+$('bChk').onclick=async()=>{const head='<h3>Verification</h3>',was=playing;show(head+'<p>Running the checks…</p>');setPlay(false);await new Promise(r=>setTimeout(r,60));
+  try{const cpu=c=>new CpuSim(c),card=gpu&&(c=>new GpuSim(gpu.device,gpu.pipe,c)),r=await CHECKS.channel(card||cpu),pair=card?await CHECKS.pair(card,cpu):null;let bl=null,note='';
     const row=(n,e,g,ok)=>`<tr><td>${n}</td><td class="n">${e}</td><td class="n">${g}</td><td class="${ok?'ok':'bad'}">${ok?'✓ Pass':'✗ Fail'}</td></tr>`,px=u=>50+u*400,py=i=>190-(i+.5)/r.got.length*170;
-    show(`<h3>Verification</h3><p>These run the solver on this ${card?'graphics card':'processor'}, on cases where the right answer is known.</p><table><tr><th>Check</th><th style="text-align:right">Allowed</th><th style="text-align:right">Found</th><th>Result</th></tr>
-${row('Smooth flow between two walls: average difference from the exact solution','1%',(100*r.err).toFixed(3)+'%',r.err<.01)}${row('The same flow: peak speed ÷ exact peak','0.99 to 1.01',r.peak.toFixed(4),Math.abs(r.peak-1)<.01)}
-${pair==null?'':row('Graphics card against processor, wind past a block: largest difference, as a share of wind speed','1%',(100*pair).toFixed(3)+'%',pair<.01)}</table>
+    const page=()=>show(`${head}<p>These run the solver on this ${card?'graphics card':'processor'}, on cases with a known answer.</p><table><tr><th>Check</th><th style="text-align:right">Expected</th><th style="text-align:right">Found</th><th>Result</th></tr>
+${row('Smooth flow between two walls: average difference from the exact solution','under 1%',(100*r.err).toFixed(3)+'%',r.err<.01)}${pair==null?'':row('Graphics card against processor, wind past a block: largest difference in speed or load','under 1%',(100*pair).toFixed(3)+'%',pair<.01)}
+${bl?row('Square block in a channel: drag coefficient','1.37 ± 5%',bl.cd.toFixed(3),Math.abs(bl.cd/1.37-1)<.05)+row('The same block: shedding rate (Strouhal number)','0.137 ± 5%',bl.st.toFixed(4),Math.abs(bl.st/.137-1)<.05):''}</table>${note}
 <h4>Speed between the walls</h4><svg viewBox="0 0 500 230" role="img" aria-label="Computed speeds lie on the exact curve"><path d="M50 20V190H460" fill="none" stroke="var(--mut)"/><path d="${r.exact.map((u,i)=>(i?'L':'M')+px(u).toFixed(1)+' '+py(i).toFixed(1)).join('')}" fill="none" stroke="var(--neon2)" stroke-width="2"/>${r.got.map((u,i)=>i%2?'':`<circle cx="${px(u).toFixed(1)}" cy="${py(i).toFixed(1)}" r="4" fill="var(--neon3)" stroke="var(--panel)" stroke-width="1.5"/>`).join('')}
 <g fill="var(--mut)" font-size="12"><text x="50" y="207" text-anchor="middle">0</text><text x="450" y="207" text-anchor="middle">1</text><text x="250" y="224" text-anchor="middle">Speed ÷ exact peak speed</text><text x="42" y="190" text-anchor="end">wall</text><text x="42" y="28" text-anchor="end">wall</text></g><g font-size="12" fill="var(--ink)"><path d="M70 60h24" stroke="var(--neon2)" stroke-width="2"/><text x="100" y="64">Exact</text><circle cx="82" cy="80" r="4" fill="var(--neon3)"/><text x="100" y="84">Computed</text></g></svg>
-<p>These show the solver is working correctly. They do not show that flow past a real building is right; checks against published building and block measurements come in later versions.</p>`)}
-  catch(e){show('<h3>Verification</h3><p class="bad">The checks could not run.</p>');console.error(e)}setPlay(was)};
+<p>The block case is smooth, slow flow (Reynolds number 100, block one eighth of the channel width). The expected values are those of Breuer and others (2000), as quoted in later papers. These checks show the solver works. They do not show that the loads on a real building are right, because real wind is far more turbulent.</p>`);
+    if(!card){note='<p>The square block check is skipped on the processor, where it takes several minutes.</p>';page()}
+    else{const go=p=>{note=`<p id="blk">Running the square block check, ${Math.round(100*p)}%…</p>`;const e=$('blk');if(e)e.textContent=`Running the square block check, ${Math.round(100*p)}%…`;else page()};go(0);const b=await CHECKS.block(c=>new GpuSim(gpu.device,gpu.pipe,c),p=>{if(!$('dlg').open)throw'closed';go(p)});bl=b;note='';page()}}
+  catch(e){if(e!='closed'){show(head+'<p class="bad">The checks could not run.</p>');console.error(e)}}setPlay(was)};
 
 /* ---------- start ---------- */
 async function start(d){Object.assign(M,d?.M||{});let why='';
   const g=/[?&]cpu/.test(location.search)?{why:'asked for by the page address'}:await GpuSim.device();
   if(g.device){try{g.pipe=await GpuSim.pipeline(g.device);gpu=g;devText='Graphics card (WebGPU'+(g.name?', '+g.name:'')+')';
-      g.device.lost.then(i=>{if(i.reason=='destroyed')return;gpu=null;sim=null;M.ql=16;devText='Processor (the graphics card stopped responding)';flying=0;build();clearP();fields();toast('The graphics card stopped responding, so the app switched to the processor.')})}
+      g.device.lost.then(i=>{if(i.reason=='destroyed')return;gpu=null;sim=null;M.ql=16;devText='Processor (the graphics card stopped responding)';build();clearP();fields();toast('The graphics card stopped responding, so the app switched to the processor.')})}
     catch(e){why=e.message;console.error(e)}}else why=g.why;
   if(!gpu){M.ql=16;devText='Processor only: '+why;toast('Running on the processor, with a coarser grid: '+why+'.')}
-  lim();colours();build();size();new ResizeObserver(size).observe(wrap);fields();if(innerWidth<761)$('info').open=false;info();requestAnimationFrame(t=>{last=rT=t;loop(t)})}
+  if(innerWidth<761)$('info').open=$('loads').open=false;presets();limits();build();colours();size();new ResizeObserver(size).observe(wrap);fields();info();requestAnimationFrame(t=>{last=rT=uiT=t;loop(t)})}
 window.claude?.hot?.snapshot(()=>({M}));
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
 }
