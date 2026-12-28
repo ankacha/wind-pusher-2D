@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>Wind Pusher v0.2 – Over and Around</title>
-<meta name="claude:search" content="Interactive wind flow simulator. Shows air moving live over a building (section) or around it (plan), with particles and colour maps of speed and pressure. Draw or reshape the building, turn it in the wind, set wind speed and ground roughness, drop probes, and compare wind loads against a baseline. Dark neon violet engineering tool, a small CFD or virtual wind tunnel app in the style of Frame Pusher.">
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>Wind Pusher v1.1 – Neighbours</title>
+<meta name="claude:search" content="Interactive wind flow simulator. Shows air moving live over buildings (section) or around them (plan), for one building or groups of up to 12, including round towers, domes and street canyons. Compare wind loads with a baseline or the Eurocode, sweep a parameter, see the vortex shedding frequency, add notes and dimensions, and make A4 calculation sheet reports. Explains the lattice Boltzmann method. Dark neon violet engineering tool, a small CFD or virtual wind tunnel app in the style of Frame Pusher.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 /* Frame Pusher look (v1.24 "cyberpunk" tokens), rewritten as one layer */
@@ -35,8 +35,8 @@ main{min-width:0;min-height:0;display:flex;flex-direction:column}
 #ctb{position:absolute;top:12px;left:12px;display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:18px;background:var(--panel);border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));box-shadow:var(--sh);max-width:calc(100% - 24px)}
 #ctb button{background:none;border-color:transparent;border-radius:999px;font-weight:600;padding:4px 11px}#ctb button.on{background:linear-gradient(135deg,var(--acc),var(--neon3))}
 #dock{position:absolute;top:12px;right:12px;width:320px;max-width:calc(100% - 24px);max-height:calc(100% - 60px);overflow-y:auto;display:flex;flex-direction:column;gap:8px;pointer-events:none}
-#dock details{flex:none;pointer-events:auto;background:var(--panel);border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line));border-radius:10px;font-size:12.5px}#loads .in{padding:0 12px 12px}#loads summary{cursor:pointer;padding:7px 12px;font-weight:600}
-#ltab table{width:100%;border-collapse:collapse;margin:2px 0 8px;font-variant-numeric:tabular-nums}#ltab th{font-weight:500;color:var(--mut);font-size:11.5px;vertical-align:bottom}#ltab th,#ltab td{padding:3px 0 3px 6px;text-align:right;border-bottom:1px solid var(--line)}#ltab th:first-child,#ltab td:first-child{text-align:left;padding-left:0}#ltab small{color:var(--mut);margin-left:5px}#ltab td:nth-child(2) small{display:block}#ltab h3{margin:10px 0 2px;font-size:12.5px}#ltab .note{margin:0 0 8px}#ltab .same{color:var(--mut)}
+#dock details{flex:none;pointer-events:auto;background:var(--panel);border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line));border-radius:10px;font-size:12.5px}#dock .in{padding:0 12px 12px}#dock summary{cursor:pointer;padding:7px 12px;font-weight:600}
+.tb table{width:100%;border-collapse:collapse;margin:2px 0 8px;font-variant-numeric:tabular-nums}.tb th{font-weight:500;color:var(--mut);font-size:11.5px;vertical-align:bottom}.tb th,.tb td{padding:3px 0 3px 6px;text-align:right;border-bottom:1px solid var(--line)}.tb th:first-child,.tb td:first-child{text-align:left;padding-left:0}.tb small{color:var(--mut);margin-left:5px}.tb td:nth-child(2) small{display:block}.tb h3{margin:10px 0 2px;font-size:12.5px}.tb .note{margin:0 0 8px}.tb .same{color:var(--mut)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.two button{justify-content:flex-start;padding:5px 8px}#dock .two button{justify-content:center}kbd{margin-left:auto;font:600 10px/1 system-ui;opacity:.65}.col{flex-direction:column;align-items:stretch;gap:3px}
 body[data-view=S] .P,body[data-view=P] .S{display:none}
 #term{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);pointer-events:none;padding:0 20px 14px;min-width:min(390px,calc(100% - 24px));font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;color:#19f0ff;background:repeating-linear-gradient(0deg,rgba(9,5,15,.82) 0 2px,rgba(25,240,255,.05) 2px 3px),rgba(9,5,15,.55);border:1px solid #19f0ff;box-shadow:0 0 0 3px rgba(9,5,15,.5),0 0 34px -4px #ff2bd6,inset 0 0 26px -10px #19f0ff;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
@@ -53,20 +53,51 @@ dialog{color:var(--ink);background:var(--panel);border:1px solid color-mix(in sr
 dialog h3{margin:0 0 8px;font-size:17px}dialog h4{margin:14px 0 4px;font-size:14px}dialog p,dialog ul{margin:6px 0;max-width:66ch}dialog ul{padding-left:20px}dialog form{text-align:right;margin-top:14px}
 dialog table{border-collapse:collapse;width:100%;font-size:13px;margin:8px 0}dialog td,dialog th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}dialog td.n{text-align:right;font-variant-numeric:tabular-nums}.ok,.bad{white-space:nowrap}.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
 dialog svg{display:block;width:100%;height:auto;max-width:520px}
-@media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}#tools{width:auto;max-height:30vh;border-right:0;border-bottom:1px solid var(--line)}#dock{top:56px;width:230px;max-height:calc(100% - 150px)}#term p{font-size:17px}kbd{display:none}#leg canvas{width:130px}#top small{display:none}}
+#dock .in{display:flex;flex-direction:column;gap:8px}#dock .in>.note{margin:0}#dock canvas{position:static;width:100%;display:block}#pc1{height:96px}#pc2{height:84px}#dock .row span{white-space:normal}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tb svg{display:block;width:100%;height:auto;margin:8px 0}.tb .scr{max-height:230px;overflow:auto}#tools[inert]{opacity:.45}#undo,#redo{padding:4px 9px;font-size:16px;line-height:1}button:disabled{opacity:.4;pointer-events:none}
+textarea,dialog input:not([type]){width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:8px;font:13px ui-monospace,monospace}dialog input:not([type]){font:inherit}.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:8px 22px;margin:10px 0}.form .row{grid-template-columns:minmax(0,1fr) 88px 34px}.form .row.w{grid-template-columns:auto minmax(0,1fr)}.form .row span{white-space:normal}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}.gal button{flex-direction:column;white-space:normal;padding:8px;font-size:13px}.gal svg{width:100%}.gd li{margin:6px 0}
+@media(max-width:1100px){#dock{width:290px}}/* phones: the picture first, then the panels and tools, on one scrolling page */
+@media(max-width:760px){html,body{height:auto}body{display:flex;flex-direction:column}#tools{width:auto;order:3;border-right:0}#wrap{flex:none;height:56vh;min-height:340px}#bot{order:2}#dock{position:static;order:3;width:auto;max-width:none;max-height:none;padding:10px;overflow:visible}#leg canvas{width:110px}#top small,kbd{display:none}#ctb button{padding:4px 8px}#term p{font-size:17px}#term{top:48%}.gal{grid-template-columns:1fr 1fr}}
+/* v1.1: pop-up, wide dialogs, demonstrations, gallery text */
+#tools .two button{padding:5px 6px;gap:4px;font-size:12.5px;min-width:0;overflow:hidden}#tools .two svg.i{width:15px;height:15px;flex:none}
+#pop{position:absolute;z-index:5;width:262px;max-width:calc(100% - 16px);max-height:calc(100% - 70px);overflow:auto;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid color-mix(in srgb,var(--acc) 55%,var(--line));box-shadow:var(--sh);font-size:12.5px;display:flex;flex-direction:column;gap:7px}
+#pop h4{margin:0;font-size:13px}#pop .x{position:absolute;right:6px;top:6px;padding:1px 7px;border-color:transparent;background:none}#pop .r{display:flex;gap:5px;align-items:center}#pop .r>span{flex:1;color:var(--mut)}#pop .r button{padding:2px 8px}#pop .r input[type=range]{width:120px}#pop .r select{width:auto;padding:3px 6px}#pop input[type=text]{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px 7px}#pop input[type=color]{width:34px;height:24px;padding:0;border:1px solid var(--line);border-radius:6px;background:none}#pop textarea{resize:vertical;font:inherit;padding:6px}#pop table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}#pop td{padding:2px 0}#pop td:last-child:not([colspan]){text-align:right}#pop td:first-child{color:var(--mut)}#pop .two button{justify-content:center;white-space:normal}
+dialog.wide{width:min(900px,calc(100% - 24px))}dialog h5{margin:14px 0 6px;font-size:13px;color:color-mix(in srgb,var(--neon2) 70%,var(--ink))}dialog a{color:color-mix(in srgb,var(--neon2) 75%,var(--ink))}dialog.wide td{vertical-align:top}
+.gal{grid-template-columns:repeat(auto-fill,minmax(185px,1fr))}.gal button{justify-content:flex-start;align-items:stretch;text-align:left;gap:3px}.gal b{font-weight:600}.gal span{font-weight:400;color:var(--mut);font-size:12px}
+.lb{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:center;margin:10px 0}.lb label{margin:8px 0}.lb canvas{width:100%;border-radius:8px;border:1px solid var(--line);cursor:crosshair;image-rendering:pixelated;touch-action:manipulation}
+/* the report window */
+#rpOv{position:fixed;inset:0;z-index:40;background:var(--bg)}.rp{display:grid;grid-template-columns:330px minmax(0,1fr);height:100%;background:var(--bg);color:var(--ink)}
+.rpL{overflow:auto;padding:14px;background:var(--panel);border-right:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));display:flex;flex-direction:column;gap:10px}.rpL h2{margin:0;font-size:16px}.rpS{margin:0;color:var(--mut);font-size:12px}.rpL fieldset{border:1px solid var(--line);border-radius:10px;padding:8px 10px 10px;margin:0;display:flex;flex-direction:column;gap:6px;min-width:0}.rpL legend{font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:color-mix(in srgb,var(--neon2) 70%,var(--ink));padding:0 5px}
+.rpF{display:grid;grid-template-columns:88px minmax(0,1fr);gap:6px;white-space:normal}.rpF span{color:var(--mut)}.rpF input{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:4px 7px}.rp2{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.rp2 .rpF{grid-template-columns:62px minmax(0,1fr)}.rpC label{white-space:normal;align-items:flex-start}.rpC input{margin-top:3px}.rpA{display:flex;gap:6px;flex-wrap:wrap}.rpA button{padding:3px 9px}.rpC textarea{min-height:90px;resize:vertical;font:inherit}
+.rpR{display:flex;flex-direction:column;min-width:0;min-height:0}.rpTb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid color-mix(in srgb,var(--acc) 45%,var(--line))}.rpTb select{width:auto}.rpTb .sp{flex:1}.rpMsg{color:var(--mut);font-size:12px}.rpPv{flex:1;min-height:0;overflow:auto;padding:20px 24px;text-align:center}.rpPv svg{box-shadow:0 6px 28px -8px rgba(0,0,0,.55);max-width:none}.pn{color:var(--mut);font-size:12px;margin:6px 0 20px}
+@media(max-width:760px){.rp{display:block;overflow:auto}.rpL{overflow:visible;border-right:0}.rpPv{overflow:visible;padding:12px}.rpTb{position:sticky;top:0}.lb{grid-template-columns:1fr}.gal{grid-template-columns:1fr 1fr}#pop{max-height:none}}
+#ui:focus-visible{outline:1px solid color-mix(in srgb,var(--neon2) 60%,transparent);outline-offset:-1px}.lb label{display:flex}
 </style></head>
 <body data-view="S">
-<nav id="top"><a href="https://ankacha.github.io/" title="Home (ankacha.github.io)" aria-label="Home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h5v-5.5h3V20h5V9.5"/></svg></a><h1>Wind Pusher</h1><small>v0.2</small>
-<button id="bChk">✓ Verification</button><button id="bAbout">About &amp; limits</button>
+<nav id="top"><a href="https://ankacha.github.io/" title="Home (ankacha.github.io)" aria-label="Home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h5v-5.5h3V20h5V9.5"/></svg></a><h1>Wind Pusher</h1><small>v1.1</small>
+<button id="bEx">Examples</button><button id="bOpen">Open</button><button id="bSave">Save</button><button id="bRep">⎙ Report</button>
+<button id="bChk">✓ Verification</button><button id="bHow">How it works</button><button id="bGuide">Guide</button><button id="bLim">Limits</button><button id="bAbout">About &amp; changelog</button>
 <button id="theme" aria-label="Switch between light and dark" title="Light / dark"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button></nav>
 <aside id="tools">
 <h2>View</h2><div class="two"><button id="vS" title="Side-on: wind over the building (1)">Section <kbd>1</kbd></button><button id="vP" title="From above: wind around the building (2)">Plan <kbd>2</kbd></button></div>
-<h2>Tools</h2><div class="two">
-<button id="tV" title="Select and reshape (V)"><svg class="i" viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg>Select <kbd>V</kbd></button>
+<h2>Select &amp; build</h2><div class="two">
+<button id="tV" title="Select, move and reshape (V)"><svg class="i" viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg>Select <kbd>V</kbd></button>
 <button id="tB" title="Draw a rectangular building (B)"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12"/></svg>Box <kbd>B</kbd></button>
-<button id="tG" title="Draw a building corner by corner (G)"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10l8-6 8 6v10z"/></svg>Shape <kbd>G</kbd></button>
-<button id="tP" title="Drop a probe to read speed and pressure (P)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="10" r="5"/><path d="M12 15v6M12 10h.01"/></svg>Probe <kbd>P</kbd></button></div>
-<h2>Building</h2><select id="pre" aria-label="Load an example building"><option value="">Load example…</option></select>
+<button id="tC" title="Draw a round building (C)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>Round <kbd>C</kbd></button>
+<button id="tS" title="Draw a building corner by corner (S)"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V10l8-6 8 6v10z"/></svg>Shape <kbd>S</kbd></button>
+<button id="tP" title="Drop a probe to read speed and pressure (P)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="10" r="5"/><path d="M12 15v6M12 10h.01"/></svg>Probe <kbd>P</kbd></button>
+</div>
+<label class="col">A new shape<select id="dm"><option value="0">Adds a building</option><option value="1">Replaces the selected building</option></select></label>
+<h2>Annotate</h2><div class="two">
+<button id="tT" title="Place a text note (T)"><svg class="i" viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>Text note <kbd>T</kbd></button>
+<button id="tG" title="Draw a box (G)"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>Box <kbd>G</kbd></button>
+<button id="tJ" title="Draw an ellipse (J)"><svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="6"/></svg>Ellipse <kbd>J</kbd></button>
+<button id="tL" title="Draw a line (L)"><svg class="i" viewBox="0 0 24 24"><path d="M4 19L20 5"/></svg>Line <kbd>L</kbd></button>
+<button id="tK" title="Draw an arrow (K)"><svg class="i" viewBox="0 0 24 24"><path d="M4 19L19 6M12 6h7v7"/></svg>Arrow <kbd>K</kbd></button>
+<button id="tD" title="Draw a dimension (D)"><svg class="i" viewBox="0 0 24 24"><path d="M4 7v10M20 7v10M4 12h16M7 10l-3 2 3 2M17 10l3 2-3 2"/></svg>Dimension <kbd>D</kbd></button>
+</div>
+<h2 id="bl">Building</h2><select id="pre" aria-label="Load an example"><option value="">Load example…</option></select>
+<div class="two"><button id="bDup" title="Add a copy beside it">Duplicate</button><button id="bDel" title="Delete the selected building">Delete</button></div>
 <label class="row"><span id="hl">Height</span><input type="number" id="bh" min="3" max="150" step="0.5"><i>m</i></label>
 <label class="row"><span id="wl">Width</span><input type="number" id="bw" min="0.5" max="150" step="0.5"><i>m</i></label>
 <h2>Wind</h2>
@@ -82,15 +113,18 @@ dialog svg{display:block;width:100%;height:auto;max-width:520px}
 </aside>
 <main><div id="wrap"><canvas id="fld"></canvas><canvas id="par"></canvas><canvas id="ui" tabindex="0" aria-label="Wind flowing past the building. Drag the building's handles to reshape it."></canvas>
 <div id="term" role="status" hidden><div class="th">wind_pusher://solver</div><p><span class="gt">&gt;</span> <span id="t1"></span><i>█</i></p><pre id="t2"></pre><small id="t3"></small></div>
-<div id="ctb"><button id="play" class="on" title="Play or pause (Space)">❚❚ Pause</button><button id="step" title="Move on by one frame (.)">Step</button><button id="again" title="Start the flow again (R)">↻ Restart</button><button id="fit" title="Fit the view (F)">⤢ Fit</button></div>
+<div id="ctb"><button id="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button id="redo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button><button id="play" class="on" title="Play or pause (Space)">❚❚ Pause</button><button id="step" title="Move on by one frame (.)">Step</button><button id="again" title="Start the flow again (R)">↻ Restart</button><button id="fit" title="Fit the view (F)">⤢ Fit</button></div>
 <div id="dock"><details id="info" open><summary>Info panel</summary><div id="bar"><i></i></div><dl><dt>Flow</dt><dd id="iFlow">Starting</dd><dt>Averages</dt><dd id="iAvg">–</dd><dt>Fastest air now</dt><dd id="iMax">–</dd><dt>Playback</dt><dd id="iRate">Starting</dd><dt>Grid</dt><dd id="iGrid">–</dd><dt>Running on</dt><dd id="iDev">–</dd></dl></details>
-<details id="loads" open><summary>Loads on the building</summary><div class="in"><div id="ltab"></div><div class="two"><button id="bBase">Set as baseline</button><button id="bClr" hidden>Clear baseline</button></div></div></details></div>
+<details id="push" open><summary>Push over time</summary><div class="in"><select id="pk" aria-label="Which push to plot"><option value="a">Across the wind</option><option value="b">Along the wind</option></select><canvas id="pc1" height="96" aria-label="Push on the building over time"></canvas><p class="note" id="ptx"></p><canvas id="pc2" height="84" hidden aria-label="Strength of each frequency in the push"></canvas><label class="row" id="fnr"><span>Natural frequency (0 = estimate)</span><input type="number" id="fn" min="0" max="20" step="0.01"><i>Hz</i></label></div></details>
+<details id="loads" open><summary>Loads on the building</summary><div class="in"><div id="ltab" class="tb"></div><div class="two"><button id="bBase">Set as baseline</button><button id="bClr" hidden>Clear baseline</button></div></div></details>
+<details id="eur"><summary>Eurocode comparison</summary><div class="in"><div id="etab" class="tb"></div><button id="bSite">Site and building values…</button></div></details>
+<details id="swp"><summary>Sweep a parameter</summary><div class="in"><label class="col">Change<select id="sk"></select></label><div id="sr" class="three"><label class="col">From<input type="number" id="sf" step="0.5"></label><label class="col">To<input type="number" id="st" step="0.5"></label><label class="col">Cases<input type="number" id="sn" min="2" max="12" value="5"></label></div><button id="sgo">Run sweep</button><p class="note" id="sp" role="status" hidden></p><div id="sout" class="tb"></div></div></details></div>
 <div id="leg"><span id="lgt">Air speed, m/s</span><canvas id="lgc" width="256" height="1"></canvas><div><span id="lg0">0</span><span id="lgm"></span><span id="lgx"></span></div></div>
-<div id="chip" hidden></div><div id="toast" role="status" hidden></div></div>
+<div id="pop" hidden></div><div id="chip" hidden></div><div id="toast" role="status" hidden></div></div>
 <div id="bot"><label>Colours <select id="map"><option value="speed">Speed</option><option value="pressure">Pressure</option><option value="none">Off</option></select></label><label>Show <select id="avg"><option value="0">Live flow</option><option value="1">Average flow</option></select></label>
-<label><input type="checkbox" id="oP" checked>Particles</label><label><input type="checkbox" id="oW" checked>Wind profile</label><label><input type="checkbox" id="oD" checked>Dimensions</label><label><input type="checkbox" id="oL" checked>Face numbers</label><label><input type="checkbox" id="oA" checked>Load arrow</label><label><input type="checkbox" id="oS" checked>Settling readout</label>
+<label><input type="checkbox" id="oP" checked>Particles</label><label><input type="checkbox" id="oW" checked>Wind profile</label><label><input type="checkbox" id="oD" checked>Dimensions</label><label><input type="checkbox" id="oL" checked>Face numbers</label><label><input type="checkbox" id="oA" checked>Load arrow</label><label><input type="checkbox" id="oN" checked>Annotations</label><label><input type="checkbox" id="oS" checked>Settling readout</label>
 <label>Playback <select id="spd"><option value="0.25">¼× real time</option><option value="1">Real time</option><option value="4" selected>4× real time</option><option value="10">10× real time</option><option value="0">Fastest</option></select></label></div></main>
-<dialog id="dlg"><div id="dlgB"></div><form method="dialog"><button class="on">Close</button></form></dialog>
+<dialog id="dlg"><div id="dlgB"></div><form method="dialog"><button class="on">Close</button></form></dialog><div id="rpOv" hidden></div>
 <script>
 /* ============================================================================
    SOLVER: 2D lattice Boltzmann (D2Q9), two-relaxation-time regularised
@@ -132,16 +166,17 @@ function startFlow(c){const{nx,ny,prof,solid}=c,mx=nx>>1,my=ny>>1,sx=mx+1,sy=my+
   for(let y=0;y<ny;y++)p0[y+1]=p0[y]+prof[y];
   const p=new Float64Array(sx*sy),fix=new Uint8Array(sx*sy);let lo=ny,hi=-1;
   for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)if(solid[y*nx+x]){if(y<lo)lo=y;if(y>hi)hi=y}
-  const body=hi<0?0:c.edge=='ground'&&lo==0?0:p0[Math.round((lo+hi+1)/2)];
-  const inside=(X,Y)=>{for(const[a,b]of[[X,Y],[X-1,Y],[X,Y-1],[X-1,Y-1]])if(a>=0&&b>=0&&a<nx&&b<ny&&solid[b*nx+a])return true;return false};
-  for(let j=0;j<sy;j++)for(let i=0;i<sx;i++){const k=j*sx+i;p[k]=p0[2*j];if(inside(2*i,2*j)){p[k]=body;fix[k]=1}else if(i==0||j==0||j==my)fix[k]=1}
+  // each separate building sits on its own streamline: the ground's, or the one level with its middle
+  const own=new Uint16Array(nx*ny),val=[0];for(let k0=0;k0<nx*ny;k0++)if(solid[k0]&&!own[k0]){const id=val.length,st=[k0];let a=ny,b=0;own[k0]=id;while(st.length){const k=st.pop(),x=k%nx,y=(k-x)/nx;if(y<a)a=y;if(y>b)b=y;for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++){const X=x+dx,Y=y+dy,q=Y*nx+X;if(X>=0&&Y>=0&&X<nx&&Y<ny&&solid[q]&&!own[q]){own[q]=id;st.push(q)}}}val.push(c.edge=='ground'&&a==0?0:p0[Math.round((a+b+1)/2)])}
+  const inside=(X,Y)=>{for(const[a,b]of[[X,Y],[X-1,Y],[X,Y-1],[X-1,Y-1]])if(a>=0&&b>=0&&a<nx&&b<ny&&solid[b*nx+a])return own[b*nx+a];return 0};
+  for(let j=0;j<sy;j++)for(let i=0;i<sx;i++){const k=j*sx+i;p[k]=p0[2*j];const o=inside(2*i,2*j);if(o){p[k]=val[o];fix[k]=1}else if(i==0||j==0||j==my)fix[k]=1}
   if(hi>=0){const w=2/(1+Math.sin(Math.PI/Math.min(mx,2*my)));
     for(let t=0;t<260;t++)for(let c2=0;c2<2;c2++)for(let j=1;j<my;j++)for(let i=1+((j+c2)&1);i<=mx;i+=2){const k=j*sx+i;if(fix[k])continue;
       const R=i==mx?p[k-1]:p[k+1];p[k]+=w*(.25*(p[k-1]+R+p[k-sx]+p[k+sx]-p0[2*j+2]-p0[2*j-2]+2*p0[2*j])-p[k])}}   // the profile's own curvature is kept
   const q=new Float64Array((nx+1)*(ny+1));
   for(let y=0;y<=ny;y++)for(let x=0;x<=nx;x++){const a=x>>1,b=y>>1,k=b*sx+a,f=(x&1)/2,g=(y&1)/2;
     let v=(1-f)*(1-g)*p[k];if(f)v+=f*(1-g)*p[k+1];if(g)v+=(1-f)*g*p[k+sx];if(f&&g)v+=f*g*p[k+sx+1];
-    if(g)v+=p0[y]-.5*(p0[y-1]+p0[y+1]);if(inside(x,y))v=body;q[y*(nx+1)+x]=v}
+    if(g)v+=p0[y]-.5*(p0[y-1]+p0[y+1]);const o=inside(x,y);if(o)v=val[o];q[y*(nx+1)+x]=v}
   if(c.nudge&&hi>=0){const xs=nx*.45,ys=(lo+hi+1)/2,s=(hi-lo+1)*.7;for(let y=0;y<=ny;y++)for(let x=0;x<=nx;x++)if(!inside(x,y))q[y*(nx+1)+x]+=c.nudge*s*prof[ny>>1]*Math.exp(-((x-xs)**2+(y-ys)**2)/(s*s))}
   const u=new Float32Array(nx*ny),v=new Float32Array(nx*ny),r=new Float32Array(nx*ny).fill(1),m=nx+1,top=1.9*prof[ny-1];
   for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const k=y*nx+x,n=y*m+x;if(solid[k])continue;
@@ -334,19 +369,109 @@ const CHECKS={
 };
 </script>
 <script>
+/* ============================================================================
+   EUROCODE: wind on a rectangular building to BS EN 1991-1-4:2005+A1:2010 with
+   its UK National Annex. Kept apart from the solver, so neither adjusts the
+   other. Chart values were read from Figures NA.7 and NA.8 as numbers.
+   ========================================================================== */
+const EC=(()=>{
+  const DS=[.1,.2,.4,.7,1,2,4,7,10,20,40,70,100],DT=[.1,.2,.4,.7,1,2,3,5,7,10,14,20];
+  /* Figure NA.7: height at which the exposure factor is 4.2, 4.1, 4.0 ..., one row per distance to the shore (km) */
+  const E7=[[173.14,135.68,104.77,81.12,64.41,51.64,42.02,34.41,28.54,23.46,19.96,16.82,13.82,11.68,9.81,8.18,6.84,5.7,4.74,3.95,3.29,2.72,2.27],[173.14,135.68,104.77,81.12,64.41,51.64,42.02,34.41,28.54,23.46,19.96,16.82,13.82,11.68,9.81,8.18,6.84,5.7,4.74,4.03,3.57,3.05,2.64,2.3],[173.14,135.68,104.77,81.12,64.41,51.64,42.02,34.41,28.54,23.46,19.96,16.82,13.82,11.68,9.81,8.18,7.0,6.13,5.34,4.63,4.07,3.46,3.01,2.6,2.22],[173.14,135.68,104.77,81.12,64.41,51.64,42.02,34.41,28.54,23.46,19.96,16.82,13.82,11.68,10.25,8.93,7.78,6.83,5.93,5.11,4.48,3.8,3.3,2.85,2.43,2.07],[173.14,135.68,104.77,81.12,64.41,51.64,42.02,34.41,28.54,23.46,19.96,16.82,14.11,12.5,10.95,9.53,8.3,7.28,6.31,5.43,4.75,4.02,3.49,3.0,2.57,2.18],[173.14,135.68,104.77,81.12,64.41,51.64,42.02,34.41,28.54,23.76,21.05,18.7,16.07,14.12,12.36,10.73,9.32,8.16,7.05,6.04,5.28,4.46,3.85,3.3,2.82,2.39,2.02],[173.14,135.68,104.77,81.12,64.41,51.64,42.02,35.71,31.32,27.26,23.86,21.04,18.09,15.78,13.79,11.97,10.38,9.05,7.8,6.68,5.81,4.91,4.22,3.61,3.07,2.6,2.19],[173.14,135.68,104.77,81.12,64.41,52.58,45.24,39.49,34.54,30.17,26.07,22.96,19.78,17.15,14.98,12.99,11.26,9.79,8.42,7.2,6.25,5.28,4.52,3.85,3.28,2.76,2.32],[173.14,135.68,104.77,81.12,65.38,55.98,48.03,42.11,36.57,31.93,27.55,24.21,20.88,18.05,15.76,13.65,11.83,10.26,8.81,7.54,6.53,5.52,4.71,4.01,3.4,2.87,2.41],[173.14,135.91,104.77,87.7,74.16,63.22,53.96,47.41,41.11,35.39,30.78,26.7,23.08,19.83,17.29,14.93,12.93,11.18,9.57,8.2,7.07,5.99,5.09,4.32,3.65,3.07,2.57,2.13],[173.14,142.82,118.4,99.64,84.12,71.4,60.63,52.64,45.31,39.06,33.93,29.28,25.37,21.69,18.84,16.18,14.02,12.09,10.33,8.86,7.58,6.45,5.46,4.62,3.9,3.27,2.73,2.26],[189.43,159.01,132.02,110.45,93.13,78.77,66.6,57.17,49.14,42.19,36.53,31.42,27.28,23.25,20.08,17.14,14.84,12.79,10.92,9.38,7.97,6.82,5.75,4.87,4.09,3.43,2.85,2.36],[170.27,141.51,117.95,99.36,83.86,70.71,60.32,51.77,44.29,38.3,32.81,28.52,24.3,20.84,17.7,15.33,13.22,11.28,9.69,8.2,7.04,5.94,5.03,4.21,3.53,2.93,2.42]];
+  /* Figure NA.8: height at which the town correction is 1.00, 0.98, 0.96 ..., one row per distance into town (km) */
+  const E8=[[3.83,3.4,3.03,2.74,2.49,2.22],[6.3,5.5,4.85,4.25,3.79,3.33,2.96,2.62,2.37,2.1],[10.64,9.04,7.83,6.67,5.81,5.01,4.41,3.83,3.41,2.97,2.62,2.3,2.06],[16.14,13.47,11.47,9.57,8.18,6.95,6.04,5.17,4.53,3.89,3.4,2.95,2.63,2.31,2.03],[20.89,17.27,14.53,11.98,10.15,8.54,7.35,6.25,5.4,4.61,3.99,3.44,3.05,2.67,2.32,2.01],[33.62,27.32,22.5,18.33,15.3,12.64,10.63,8.93,7.52,6.33,5.39,4.59,4.01,3.47,2.97,2.56,2.22],[43.61,35.19,28.68,23.27,19.31,15.79,13.11,10.92,9.09,7.59,6.39,5.4,4.67,4.01,3.4,2.92,2.52,2.2],[59.39,47.6,38.39,31.06,25.62,20.73,16.96,13.97,11.47,9.48,7.89,6.6,5.65,4.8,4.03,3.42,2.93,2.55,2.2],[71.97,57.55,46.15,37.33,30.62,24.65,20.03,16.38,13.35,10.96,9.04,7.53,6.38,5.38,4.49,3.78,3.22,2.79,2.4,2.07],[87.43,69.75,55.72,44.92,36.75,29.46,23.8,19.27,15.65,12.75,10.43,8.64,7.25,6.05,5.02,4.2,3.56,3.06,2.61,2.24],[103.71,82.85,66.05,53.13,43.36,34.68,27.9,22.4,18.15,14.7,11.93,9.82,8.17,6.73,5.57,4.63,3.9,3.33,2.82,2.42,2.08],[120.99,96.76,77.05,61.73,50.21,40.13,32.26,25.67,20.78,16.72,13.48,11.05,9.1,7.41,6.12,5.05,4.23,3.56,3.02,2.59,2.23]];
+  const ZA=[3.6,5.6,9.0,13.5,17.1,27.3,41.9,57.8,70.8,101.2,141.4,189.7,300];                    // lower edge of zone A, m, per distance to the shore
+  /* Table NA.3: size factor, rows b + h, columns z - hdis = 6, 10, 30, 50, 200 m, each for zones A, B, C */
+  const BH=[5,10,20,30,40,50,70,100,150,200,300],ZH=[6,10,30,50,200],CS=[
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[.95,.94,.88,.95,.95,.90,.96,.96,.93,.97,.96,.94,.98,.97,.97],[.93,.91,.84,.93,.92,.87,.95,.94,.90,.95,.95,.92,.96,.96,.95],
+    [.91,.89,.81,.92,.91,.84,.94,.93,.88,.94,.93,.90,.96,.95,.93],[.90,.88,.79,.91,.89,.82,.93,.91,.86,.93,.92,.88,.95,.94,.92],[.89,.86,.77,.90,.88,.80,.92,.90,.85,.92,.91,.87,.94,.94,.91],
+    [.87,.84,.74,.88,.86,.77,.90,.89,.83,.91,.90,.85,.93,.92,.90],[.85,.82,.71,.86,.84,.74,.89,.87,.80,.90,.88,.82,.92,.91,.88],[.83,.80,.67,.84,.82,.71,.87,.85,.77,.88,.86,.79,.90,.89,.85],
+    [.81,.78,.65,.83,.80,.69,.85,.83,.74,.86,.84,.77,.89,.88,.83],[.79,.75,.62,.80,.77,.65,.83,.80,.71,.84,.82,.73,.87,.85,.80]];
+  /* SCI P394 Table 5.2: dynamic factor, rows h, columns h/b = 0.25, 0.5, 1, 2, 5, 10; structural damping 0.05 and 0.08 */
+  const HD=[10,20,30,40,50,60,70,80,90,100],HB=[.25,.5,1,2,5,10],CD={.05:[[1.020,1.036,1.054,1.079,1.118,1.149],[1.009,1.024,1.046,1.076,1.126,1.164],[1.011,1.020,1.044,1.078,1.135,1.177],[1.013,1.023,1.043,1.081,1.144,1.189],[1.016,1.027,1.046,1.084,1.152,1.199],[1.018,1.030,1.052,1.087,1.159,1.208],[1.020,1.033,1.057,1.095,1.165,1.215],[1.022,1.037,1.062,1.102,1.172,1.222],[1.023,1.039,1.067,1.109,1.183,1.232],[1.025,1.042,1.071,1.116,1.192,1.243]],
+    .08:[[1.009,1.022,1.039,1.058,1.089,1.111],[1.005,1.010,1.027,1.050,1.087,1.113],[1.007,1.012,1.022,1.047,1.089,1.118],[1.008,1.014,1.025,1.047,1.092,1.123],[1.010,1.017,1.029,1.049,1.095,1.128],[1.011,1.019,1.032,1.055,1.098,1.133],[1.012,1.021,1.036,1.060,1.105,1.137],[1.013,1.023,1.039,1.065,1.112,1.145],[1.015,1.025,1.042,1.070,1.119,1.153],[1.016,1.026,1.045,1.074,1.126,1.161]]};
+  const DIR=[.78,.73,.73,.74,.73,.80,.85,.93,1,.99,.91,.82];                  // Table NA.1: 0, 30, ... 330 degrees
+  /* linear interpolation in a rising list, held at the ends; f changes the scale */
+  const find=(l,v,f=x=>x)=>{const n=l.length;if(v<=l[0])return[0,0];if(v>=l[n-1])return[n-2,1];let i=0;while(l[i+1]<v)i++;return[i,(f(v)-f(l[i]))/(f(l[i+1])-f(l[i]))]};
+  const mix=(a,b,t)=>a+(b-a)*t,lg=Math.log;
+  const contour=(row,top,step,z)=>{const n=row.length;if(z>=row[0])return top;if(z<=row[n-1])return top-step*(n-1);let i=0;while(row[i+1]>z)i++;return top-step*(i+(lg(row[i])-lg(z))/(lg(row[i])-lg(row[i+1])))};
+  const ce=(z,d)=>{z=Math.min(200,Math.max(2,z));const[i,t]=find(DS,d,lg),v=j=>contour(E7[j],j==12?4.1:4.2,.1,z);return mix(v(i),v(i+1),t)};
+  const ceT=(z,d)=>{if(d<.1)return 1;z=Math.max(2,z);const[i,t]=find(DT,d,lg),v=j=>contour(E8[j],1,.02,z);return Math.min(1,mix(v(i),v(i+1),t))};
+  const zone=(z,o)=>{if(o.town&&o.into>=.1&&ceT(z,o.into)<1)return'C';const[i,t]=find(DS,o.shore,lg);return z>Math.exp(mix(lg(ZA[i]),lg(ZA[i+1]),t))?'A':'B'};
+  const cs=(bh,z,k)=>{const[i,t]=find(BH,bh),[j,u]=find(ZH,z),c='ABC'.indexOf(k),v=(a,b)=>CS[a][3*b+c];return mix(mix(v(i,j),v(i+1,j),t),mix(v(i,j+1),v(i+1,j+1),t),u)};
+  const cd=(h,b,damp)=>{const T=CD[damp];if(!T)return 1;const[i,t]=find(HD,h),[j,u]=find(HB,h/b);return Math.max(1,mix(mix(T[i][j],T[i+1][j],t),mix(T[i][j+1],T[i+1][j+1],t),u))};
+  /* o: {vmap, alt, dir (-1 = all), shore, town, into, hdis, damp, qp (Pa, optional: used directly)}; b across the wind, d along it, h high (m) */
+  function run(o,b,d,h){const z=Math.max(h-Math.min(o.town?o.hdis:0,.6*h),2),hd=h/d,r={z};
+    r.calt=1+.001*o.alt*(.6*h>10?(10/(.6*h))**.2:1);r.cdir=o.dir<0?1:DIR[o.dir];r.ce=ce(z,o.shore);r.ceT=o.town?ceT(z,o.into):1;
+    r.vb=o.vmap*r.calt*r.cdir;r.qp=o.qp>0?o.qp:.613*r.vb**2*r.ce*r.ceT;r.zone=zone(z,o);r.cs=cs(b+h,z,r.zone);r.cd=cd(h,b,o.damp);
+    r.net=hd>=1?1.1+.1243*lg(Math.min(hd,5)):hd>.25?1.1+.2164*lg(hd):.8;r.corr=hd<=1?.85:Math.min(1,.85+.15*(hd-1)/4);r.cf=r.net*r.corr;r.ok=hd<=5;
+    r.q=r.qp*r.cs*r.cd;r.F=r.q*r.cf*b*h;
+    const e=Math.min(b,2*h),[i,t]=find([.25,1,5],hd),D=mix([.7,.8,.8][i],[.7,.8,.8][i+1],t),E=mix([-.3,-.5,-.7][i],[-.3,-.5,-.7][i+1],t);
+    r.wall={D,E,side:strip(d,[[e/5,-1.2],[e,-.8],[1e9,-.5]])};                 // Table NA.4, zones A, B, C averaged along the side wall
+    r.roof=strip(d,[[e/10,-1.4],[e/2,-.7],[1e9,-.2]]);                         // Table NA.5, sharp eaves, zones G, H, I averaged along the wind
+    r.roofM=strip(d,[[e/10,-1.4],[e/2,-.7],[1e9,-.2]],1);                      // the same, times the distance from mid-depth
+    return r}
+  const strip=(d,l,arm)=>{let x=0,s=0;for(const[to,c]of l){const y=Math.min(d,to);if(y>x)s+=c*(y-x)*(arm?d/2-(x+y)/2:1);x=Math.max(x,y)}return s/d/(arm?d:1)};
+  return{run,ce,ceT,zone,DIR}})();
+</script>
+<script>
 {
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const ULAT=.1,CS=.17,TAU0=.505,AIR=1.226;                       // lattice speed at the tunnel edge, eddy constant, air density in kg/m³ (UK National Annex)
+const ULAT=.1,CS=.17/16,NU=.005/16,AIR=1.226;                       // lattice speed at the tunnel edge, eddy size and viscosity per cell of detail (fixed in metres, so loads do not depend on the grid), air density in kg/m³ (UK National Annex)
 const SETTLE=30,ENOUGH=60;                                      // in "turnovers": the time wind takes to travel one building size
 const TERRAIN=[[.003,'Open sea or lake shore'],[.05,'Open country'],[.3,'Suburbs or woodland'],[1,'Town centre']];
 const box=(w,h)=>[[-w/2,0],[w/2,0],[w/2,h],[-w/2,h]],slab=(w,d)=>[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]];
-const PRE={S:[['Office block, 15 m',box(12,15)],['House, pitched roof',[[-4.5,0],[4.5,0],[4.5,5],[0,8.5],[-4.5,5]]],['Tower, 60 m',box(20,60)],['Long low shed',box(40,8)],['Single-slope roof',[[-8,0],[8,0],[8,9],[-8,5]]],['Stepped block',[[-15,0],[15,0],[15,8],[5,8],[5,24],[-15,24]]],['Thin wall, 3 m',box(.8,3)]],
-  P:[['Square tower, 20 m',slab(20,20)],['Slab block, 15 × 50 m',slab(15,50)],['L-shaped block',[[-15,-15],[15,-15],[15,-3],[-3,-3],[-3,15],[-15,15]]],['Triangular tower',[[-14,-14],[14,0],[-14,14]]],['Six-sided tower',[0,1,2,3,4,5].map(i=>[+(12*Math.cos(i*Math.PI/3)).toFixed(2),+(12*Math.sin(i*Math.PI/3)).toFixed(2)])],['Courtyard block, open side',[[-15,-15],[15,-15],[15,-8],[-7,-8],[-7,8],[15,8],[15,15],[-15,15]]]]};
+/* round shapes are many-sided; the second number says how many sides make one strip in the loads table */
+const disc=(x,y,w,h=w)=>({p:Array.from({length:48},(_,i)=>{const a=(165+7.5*i)*Math.PI/180;return[x+w/2*Math.cos(a),y+h/2*Math.sin(a)]}),o:4});
+const dome=(x,w,h)=>({p:Array.from({length:25},(_,i)=>{const a=i*7.5*Math.PI/180;return[x+w/2*Math.cos(a),i%24?h*Math.sin(a):0]}),o:4});
+const P=(...p)=>({p,o:0}),at0=(x,w,h,y=0)=>P([x,y],[x+w,y],[x+w,y+h],[x,y+h]),pl=(x,y,w,d)=>at0(x-w/2,w,d,y-d/2),gable=(x,w,e,r)=>P([x,0],[x+w,0],[x+w,e],[x+w/2,r],[x,e]);
+const lens=(n,f)=>Array.from({length:n},(_,i)=>f(i/(n-1)));
+/* a square with rounded corners */
+const soft=(s,r)=>P(...[[1,-1,-90],[1,1,0],[-1,1,90],[-1,-1,180]].flatMap(([a,b,t])=>lens(6,k=>{const g=(t+90*k)*Math.PI/180;return[a*(s/2-r)+r*Math.cos(g),b*(s/2-r)+r*Math.sin(g)]})));
+const tri=(r,w)=>P(...[0,120,240].flatMap(t=>[[r,-w/2],[r,w/2],[w/2/Math.tan(Math.PI/3),w/2]].map(([x,y])=>{const a=t*Math.PI/180;return[x*Math.cos(a)-y*Math.sin(a),x*Math.sin(a)+y*Math.cos(a)]})));
+const crescent=P(...lens(11,k=>{const a=(100+160*k)*Math.PI/180;return[30*Math.cos(a)+14,30*Math.sin(a)]}),...lens(11,k=>{const a=(260-160*k)*Math.PI/180;return[18*Math.cos(a)+14,18*Math.sin(a)]}));
+const PRE={S:[
+ {g:'Single buildings',n:'Office block, 15 m',b:[P(...box(12,15))],note:'Fast air over the roof edge, slow air trapped behind.'},
+ {g:'Single buildings',n:'House, pitched roof',b:[gable(-4.5,9,5,8.5)],note:'The windward slope is pushed or sucked depending on its pitch.'},
+ {g:'Single buildings',n:'Tower, 60 m',b:[P(...box(20,60))],note:'Wind is faster higher up, so the top carries the most.'},
+ {g:'Single buildings',n:'Long low shed',b:[P(...box(40,8))],note:'The flow comes back down onto the roof partway along.'},
+ {g:'Single buildings',n:'Single-slope roof',b:[P([-8,0],[8,0],[8,9],[-8,5])],note:'Try the wind from both sides.'},
+ {g:'Single buildings',n:'Stepped block',b:[P([-15,0],[15,0],[15,8],[5,8],[5,24],[-15,24])],note:'The low part sits in the wake of the tall one.'},
+ {g:'Single buildings',n:'Thin wall, 3 m',b:[P(...box(.8,3))],note:'A long sheltered zone for very little building.'},
+ {g:'Curved shapes',n:'Dome, 30 m',b:[dome(0,30,15)],note:'Wind speeds up over the crown, so the top is pulled upwards.'},
+ {g:'Curved shapes',n:'Barrel-roof hangar',b:[P([-20,0],[20,0],[20,6],...lens(17,k=>[20*Math.cos(Math.PI*k),6+9*Math.sin(Math.PI*k)]).slice(1,-1),[-20,6])],note:'Compare its uplift with the long low shed.'},
+ {g:'Curved shapes',n:'Raised pipe, 4 m',b:[disc(0,6,4)],note:'Air squeezes underneath. Drag it lower and watch the lift change.'},
+ {g:'Curved shapes',n:'Hill in front of a house',b:[P(...lens(25,k=>[-45+60*k,Math.max(0,12*Math.sin(Math.PI*k)**2)])),gable(24,9,5,8.5)],k:1,note:'The house sits in the slow, swirling air behind the hill.'},
+ {g:'Several buildings',n:'Street between two blocks',b:[at0(-22,12,15),at0(10,12,15)],note:'One slow vortex fills the street. Click each block to compare the loads.'},
+ {g:'Several buildings',n:'Tower behind a low block',b:[at0(-32,14,12),at0(0,16,60)],k:1,note:'The tower turns fast high wind down into the street.'},
+ {g:'Several buildings',n:'Three rows of houses',b:[gable(-32,9,5,8.5),gable(-4.5,9,5,8.5),gable(23,9,5,8.5)],k:0,note:'The first row shelters the others. Click each house to see by how much.'},
+ {g:'Several buildings',n:'Fence sheltering a house',b:[at0(-18,.8,3),gable(0,9,5,8.5)],k:1,note:'Drag the fence nearer or further away.'},
+ {g:'Several buildings',n:'Bridge deck over a road',b:[P([-9,9],[-6,7],[6,7],[9,9],[9,9.8],[-9,9.8])],note:'Wind passes above and below. The deck can be pushed up or down.'},
+ {g:'Several buildings',n:'Grandstand roof',b:[P([-12,0],[12,0],[12,12]),P([-4,16],[14,18],[14,19],[-4,17])],k:1,note:'An open roof feels wind on both sides at once.'}],
+P:[
+ {g:'Single buildings',n:'Square tower, 20 m',b:[P(...slab(20,20))],note:'Vortices leave from each side in turn and push it sideways.'},
+ {g:'Single buildings',n:'Slab block, 15 × 50 m',b:[P(...slab(15,50))],note:'Turn it end-on and the push falls sharply.'},
+ {g:'Single buildings',n:'L-shaped block',b:[P([-15,-15],[15,-15],[15,-3],[-3,-3],[-3,15],[-15,15])],note:'The inside corner collects slow air.'},
+ {g:'Single buildings',n:'Triangular tower',b:[P([-14,-14],[14,0],[-14,14])],note:'Compare flat face first with point first (turn 180°).'},
+ {g:'Single buildings',n:'Six-sided tower',b:[P(...[0,1,2,3,4,5].map(i=>[+(12*Math.cos(i*Math.PI/3)).toFixed(2),+(12*Math.sin(i*Math.PI/3)).toFixed(2)]))],note:'Between a square and a circle.'},
+ {g:'Single buildings',n:'Courtyard block, open side',b:[P([-15,-15],[15,-15],[15,-8],[-7,-8],[-7,8],[15,8],[15,15],[-15,15])],note:'Turn it so the courtyard faces the wind.'},
+ {g:'Curved shapes',n:'Round tower, 20 m',b:[disc(0,0,20)],note:'Lower push than the square tower of the same width. Set one as a baseline, then load the other.'},
+ {g:'Curved shapes',n:'Oval tower',b:[disc(0,0,36,18)],note:'Turn it broadside to the wind and compare.'},
+ {g:'Curved shapes',n:'Square with rounded corners',b:[soft(20,5)],note:'Rounding the corners narrows the wake. Real towers use this to cut sway.'},
+ {g:'Curved shapes',n:'Three-winged tower',b:[tri(18,10)],note:'The wings break up the regular vortices.'},
+ {g:'Curved shapes',n:'Crescent block',b:[crescent],note:'Turn it to scoop the wind or shed it.'},
+ {g:'Several buildings',n:'Two round chimneys in line',b:[disc(-15,0,10),disc(15,0,10)],k:1,note:'The second stands in the wake of the first. Click each to compare.'},
+ {g:'Several buildings',n:'Two round chimneys side by side',b:[disc(0,-9,10),disc(0,9,10)],note:'Wind jets through the gap. Drag one to change it.'},
+ {g:'Several buildings',n:'Two towers with a gap',b:[pl(0,-16,20,20),pl(0,16,20,20)],note:'Wind speeds up between them. Drop a probe in the gap.',pr:[[0,0]]},
+ {g:'Several buildings',n:'Tower upwind of a tower',b:[pl(-30,-6,20,20),pl(30,6,20,20)],k:1,note:'The second is buffeted by vortices from the first.'},
+ {g:'Several buildings',n:'City blocks',b:[pl(-36,-20,24,24),pl(-36,20,24,24),pl(0,-20,24,24),pl(0,20,24,24),pl(36,-20,24,24),pl(36,20,24,24)],k:0,note:'Wind channels along the street. Turn the whole grid to see it change.'},
+ {g:'Several buildings',n:'Round tower among blocks',b:[disc(6,0,18),pl(-28,-17,22,16),pl(-28,17,22,16),pl(32,-22,16,24),pl(32,22,16,24)],k:0,note:'Two blocks aim a jet at the tower.'}]};
 
 /* ---------- model: metres. Each view keeps its own building, in the building's own axes ----------
+   b = the buildings in the view, each {p: corners, o: 0, or the number of corners per face on a round one}; k = the selected one, whose loads are shown.
    S = Section: x along the wind, y up.  P = Plan: x along the wind, y across it. turn = degrees (Plan) or 0 / 180 (Section) */
-const M={view:'S',S:{pts:PRE.S[0][1],turn:0,name:PRE.S[0][0]},P:{pts:PRE.P[0][1],turn:0,name:PRE.P[0][0]},h:15,U:10,z0:.05,lvl:10,ql:32,spd:4,map:'speed',avg:false,probes:{S:[],P:[]},base:{}};
-const V=()=>M[M.view],plan=()=>M.view=='P';
+const M={view:'S',S:{b:PRE.S[0].b,k:0,turn:0,name:PRE.S[0].n},P:{b:PRE.P[0].b,k:0,turn:0,name:PRE.P[0].n,h:30},len:30,U:10,z0:.05,lvl:10,ql:32,spd:4,map:'speed',avg:false,probes:{S:[],P:[]},ann:{S:[],P:[]},base:{},fn:0,ec:{vmap:22,alt:50,dir:-1,shore:50,town:false,into:2,hdis:0,damp:0,qp:0,set:false}};
+const V=()=>M[M.view],plan=()=>M.view=='P',cur=()=>V().b[V().k],every=()=>V().b.flatMap(b=>b.p),many=()=>V().b.length>1,letter=k=>String.fromCharCode(65+k),MAXB=12;
 const law=z=>Math.log((Math.max(z,0)+M.z0)/M.z0),windAt=z=>M.U*law(z)/law(10);              // log law; M.U is the speed 10 m above the ground here
 const free=y=>plan()?windAt(M.lvl):windAt(y);
 let G=null,sim=null,gpu=null,live=null,mean=null,gen=0,playing=true,want=0,cap=24,flying=0,rate=0,peak=0,fails=0,devText='';
@@ -361,21 +486,31 @@ function simple(p){const n=p.length,o=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1
   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=p[i],b=p[(i+1)%n],c=p[j],d=p[(j+1)%n];if(Math.hypot(a[0]-c[0],a[1]-c[1])<.2)return false;if(j==i+1||(i==0&&j==n-1))continue;if(o(a,b,c)*o(a,b,d)<=0&&o(c,d,a)*o(c,d,b)<=0)return false}return true}
 
 /* ---------- grid: the tunnel is sized from the building, so its size never favours one case over another ---------- */
-function mask(){const s=new Uint8Array(G.nx*G.ny),p=V().pts.map(q=>{const t=T(q);return[(t[0]-G.x0)/G.dx,(t[1]-G.y0)/G.dx]}),b=bounds(p);
+const cells=p=>p.map(q=>{const t=T(q);return[(t[0]-G.x0)/G.dx,(t[1]-G.y0)/G.dx]});
+function mask(){const s=new Uint8Array(G.nx*G.ny),own=G.own=new Uint8Array(G.nx*G.ny);V().b.forEach((o,k)=>{const p=cells(o.p),b=bounds(p);
   for(let y=Math.max(0,Math.floor(b.y0));y<Math.min(G.ny-6,b.y1+1);y++)for(let x=Math.max(4,Math.floor(b.x0));x<Math.min(G.nx-5,b.x1+1);x++){let c=false;const X=x+.5,Y=y+.5;
-    for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],q=p[j];if((a[1]>Y)!=(q[1]>Y)&&X<(q[0]-a[0])*(Y-a[1])/(q[1]-a[1])+a[0])c=!c}if(c)s[y*G.nx+x]=1}
+    for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],q=p[j];if((a[1]>Y)!=(q[1]>Y)&&X<(q[0]-a[0])*(Y-a[1])/(q[1]-a[1])+a[0])c=!c}if(c){s[y*G.nx+x]=1;own[y*G.nx+x]=k}}});
   return s}
-/* walls of the building, in cells: ends, outward normal, length */
-function walls(){const p=V().pts.map(q=>{const t=T(q);return[(t[0]-G.x0)/G.dx,(t[1]-G.y0)/G.dx]}),s=Math.sign(area(p));
-  return p.map((a,i)=>{const b=p[(i+1)%p.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return{a,b,l,n:[s*(b[1]-a[1])/l,-s*(b[0]-a[0])/l]}})}
-function links(){const w=walls(),L=wallLinks(sim.c,(X,Y,ex,ey)=>{let best=0,d0=1e9;const e=Math.hypot(ex,ey);
-    w.forEach((f,i)=>{const t=clamp(((X-f.a[0])*(f.b[0]-f.a[0])+(Y-f.a[1])*(f.b[1]-f.a[1]))/(f.l*f.l),0,1),d=Math.hypot(X-f.a[0]-t*(f.b[0]-f.a[0]),Y-f.a[1]-t*(f.b[1]-f.a[1]))+.9*(1+(ex*f.n[0]+ey*f.n[1])/e);if(d<d0){d0=d;best=i}});return best});
-  L.w=w;L.used=w.map(()=>0);for(let j=5;j<L.info.length;j+=6)L.used[L.info[j]]++;const b=bounds(w.map(f=>f.a));L.cx=(b.x0+b.x1)/2;L.cy=plan()?(b.y0+b.y1)/2:0;sim.setLinks(L.at);G.L=L}
-function build(){gen++;const b=bounds(V().pts.map(T)),w=b.x1-b.x0,h=b.y1-(plan()?b.y0:0),R=plan()?Math.max(h,w/2):h,dx=R/M.ql;
-  G={dx,R,w,h,ref:plan()?h:R,nx:Math.ceil(((plan()?17:18)*M.ql+w/dx)/16)*16,ny:(plan()?9:7)*M.ql,x0:b.x0-5*R};G.y0=plan()?(b.y0+b.y1)/2-G.ny*dx/2:0;G.top=G.y0+G.ny*dx;
+/* walls of every building, in cells: ends, outward normal, length, building k, number j within it. Round buildings are read in flat strips */
+function walls(){return V().b.flatMap((o,k)=>{const p=cells(o.p).filter((_,i)=>i%(o.o||1)==0),s=Math.sign(area(p));
+  return p.map((a,j)=>{const b=p[(j+1)%p.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return{a,b,l,k,j,n:[s*(b[1]-a[1])/l,-s*(b[0]-a[0])/l]}})})}
+function links(){const w=walls(),L=wallLinks(sim.c,(X,Y,ex,ey)=>{let best=0,d0=1e9;const e=Math.hypot(ex,ey),k=G.own[Math.floor(Y+ey*.5)*G.nx+Math.floor(X+ex*.5)];
+    w.forEach((f,i)=>{if(f.k!=k)return;const t=clamp(((X-f.a[0])*(f.b[0]-f.a[0])+(Y-f.a[1])*(f.b[1]-f.a[1]))/(f.l*f.l),0,1),d=Math.hypot(X-f.a[0]-t*(f.b[0]-f.a[0]),Y-f.a[1]-t*(f.b[1]-f.a[1]))+.9*(1+(ex*f.n[0]+ey*f.n[1])/e);if(d<d0){d0=d;best=i}});return best});
+  L.w=w;L.used=w.map(()=>0);for(let j=5;j<L.info.length;j+=6)L.used[L.info[j]]++;
+  L.c=V().b.map((_,k)=>{const b=bounds(w.filter(f=>f.k==k).flatMap(f=>[f.a,f.b]));return[(b.x0+b.x1)/2,plan()?(b.y0+b.y1)/2:0]});sim.setLinks(L.at);G.L=L}
+/* the push on each building and each wall: fx, fy, m about the building's own centre (Section: middle of its base at ground level) */
+function split(info,wall){const L=G.L,b=L.c.map(()=>({fx:0,fy:0,m:0})),face=new Float64Array(2*L.w.length);
+  for(let j=0,o=0;j<wall.length;j++,o+=6){const a=2*(wall[j]-info[o+2]),x=a*info[o],y=a*info[o+1],i=info[o+5],k=L.w[i].k,c=L.c[k],t=b[k];t.fx+=x;t.fy+=y;t.m+=x*(info[o+4]-c[1])-y*(info[o+3]-c[0]);face[2*i]+=x;face[2*i+1]+=y}
+  return{b,face}}
+/* sizes of one building as the wind meets it; uS = lattice wind speed used for its coefficients */
+function geo(k){const b=bounds(V().b[k].p.map(T)),w=b.x1-b.x0,h=b.y1-(plan()?b.y0:0);return{b,w,h,uS:plan()?ULAT:ULAT*law(h)/law(G.top)}}
+const own=()=>Object.assign(G,{g:geo(V().k)},(({w,h,uS})=>({w,h,ref:h,uS}))(geo(V().k)));
+function build(){gen++;const b=bounds(every().map(T)),w=b.x1-b.x0,h=b.y1-(plan()?b.y0:0),R=Math.max(...V().b.map(o=>{const q=bounds(o.p.map(T));return plan()?Math.max(q.y1-q.y0,(q.x1-q.x0)/2):q.y1})),dx=R/M.ql;
+  G={dx,R,W:w,nx:Math.ceil(((plan()?17:18)*M.ql+w/dx)/16)*16,ny:plan()?Math.max(9*M.ql,Math.ceil((8*M.ql+h/dx)/16)*16):7*M.ql,x0:b.x0-5*R};G.y0=plan()?(b.y0+b.y1)/2-G.ny*dx/2:0;G.top=G.y0+G.ny*dx;
   const prof=new Float32Array(G.ny);for(let y=0;y<G.ny;y++)prof[y]=plan()?ULAT:ULAT*law((y+.5)*dx)/law(G.top);
-  G.uR=plan()?ULAT:ULAT*law(R)/law(G.top);                                    // lattice wind speed at roof height
-  const c={nx:G.nx,ny:G.ny,tau0:TAU0+.01*fails,cs:CS,prof,solid:mask(),edge:plan()?'open':'ground',drag:plan()?0:Math.min(.1,(.4/law(.5*dx))**2),nudge:plan()?.3:0};
+  G.uR=plan()?ULAT:ULAT*law(R)/law(G.top);                                    // lattice wind speed at the tallest roof
+  own();
+  const c={nx:G.nx,ny:G.ny,tau0:.5+NU*M.ql+.01*fails,cs:CS*M.ql,prof,solid:mask(),edge:plan()?'open':'ground',drag:plan()?0:Math.min(.1,(.4/law(.5*dx))**2),nudge:plan()?.3:0};
   if(!c.solid.some(v=>v))toast('The building is too thin for this grid. Choose a finer detail or make it thicker.');
   if(gpu)sim?sim.load(c):sim=new GpuSim(gpu.device,gpu.pipe,c);else sim=new CpuSim(c);links();
   img=new ImageData(G.nx,G.ny);off.width=G.nx;off.height=G.ny;live=null;want=0;settle();seed();
@@ -387,39 +522,41 @@ const turnover=()=>G.R/G.dx/G.uR;                                            // 
 
 /* ---------- averages: start once the flow has settled, restart after any change to the building or ground ---------- */
 let run=0,A=null;
-function settle(){run=0;mean=null;A={n:0,sum:new Float64Array(3*G.nx*G.ny),fx:[],fy:[],m:[],w:[],face:new Float64Array(2*G.L.w.length)};term.t=performance.now();dirty=true}
+function settle(){run=0;mean=null;TR.t=[];TR.b=V().b.map(()=>({a:[],b:[]}));A={n:0,sum:new Float64Array(3*G.nx*G.ny),b:V().b.map(()=>({fx:[],fy:[],m:[]})),w:[],face:new Float64Array(2*G.L.w.length)};term.t=performance.now();dirty=true}
 const settled=()=>run/turnover()>=SETTLE,done=()=>A.n/turnover()/ENOUGH;
-function record(o,m){run+=m;if(!settled()||o.links!=G.L.at)return;const s=A.sum,v=o.vel;for(let i=0;i<s.length;i++)s[i]+=m*v[i];A.n+=m;
-  const f=wallLoads(G.L.info,o.wall,G.L.cx,G.L.cy,G.L.w.length);A.fx.push(f.fx);A.fy.push(f.fy);A.m.push(f.m);A.w.push(m);for(let i=0;i<f.face.length;i++)A.face[i]+=m*f.face[i]}
+function record(o,m){run+=m;if(o.links!=G.L.at)return;const f=split(G.L.info,o.wall);trace(f);if(!settled())return;const s=A.sum,v=o.vel;for(let i=0;i<s.length;i++)s[i]+=m*v[i];A.n+=m;
+  f.b.forEach((q,k)=>{for(const i in q)A.b[k][i].push(q[i])});A.w.push(m);for(let i=0;i<f.face.length;i++)A.face[i]+=m*f.face[i]}
 /* average, peak and ± (95%, from 8 consecutive blocks) of a recorded load */
 function stat(a){const w=A.w,N=a.length;if(N<16)return null;let s=0,W=0,pk=0;const B=8,bs=Array(B).fill(0),bw=Array(B).fill(0);let c=0;
   for(let i=0;i<N;i++){const b=Math.min(B-1,(c/A.n*B)|0);c+=w[i];bs[b]+=a[i]*w[i];bw[b]+=w[i];s+=a[i]*w[i];W+=w[i]}const av=s/W;for(const v of a)if(Math.abs(v)>Math.abs(pk))pk=v;
   const k=bs.map((v,i)=>v/(bw[i]||1)),sd=Math.sqrt(k.reduce((q,v)=>q+(v-av)**2,0)/(B-1));return{av,pk,pm:2.36*sd/Math.sqrt(B)}}
 /* the loads as coefficients; force = coefficient x pressure x size, so a new wind speed only changes the last step */
-function loads(){const c=G.ref/G.dx,q=.5*G.uR**2,d=1/(q*c),l=plan()?d:1/(q*G.w/G.dx),m=1/(q*c*c),row=(n,a,k,size,u)=>{const s=stat(a);return s&&{n,c:s.av*k,pk:s.pk*k,pm:s.pm*Math.abs(k),size,u}};
-  const f='kN/m',r=plan()?[row('Push along wind',A.fx,d,G.ref,f),row('Push sideways',A.fy,l,G.ref,f),row('Twist',A.m,m,G.ref**2,'kNm/m')]:[row('Push along wind',A.fx,d,G.ref,f),row('Uplift',A.fy,l,G.w,f),row('Overturning',A.m,m,G.ref**2,'kNm/m')];
+function loads(k=V().k){const g=geo(k),F=A.b[k],c=g.h/G.dx,q=.5*g.uS**2,d=1/(q*c),l=plan()?d:1/(q*g.w/G.dx),m=1/(q*c*c),row=(n,a,k,size,u)=>{const s=stat(a);return s&&{n,c:s.av*k,pk:s.pk*k,pm:s.pm*Math.abs(k),size,u}};
+  const f='kN/m',r=plan()?[row('Push along wind',F.fx,d,g.h,f),row('Push sideways',F.fy,l,g.h,f),row('Twist',F.m,m,g.h**2,'kNm/m')]:[row('Push along wind',F.fx,d,g.h,f),row('Uplift',F.fy,l,g.w,f),row('Overturning',F.m,m,g.h**2,'kNm/m')];
   return r[0]?r:null}
-const qref=()=>.5*AIR*(plan()?windAt(M.lvl):windAt(G.R))**2;                 // Pa, average wind speed at roof height (or at the level shown)
+const qref=(h=G.h)=>.5*AIR*(plan()?windAt(M.lvl):windAt(h))**2;               // Pa, average wind speed at the building's roof height (or at the level shown)
 
 /* ---------- view ---------- */
-const wrap=$('wrap'),ui=$('ui'),cF=$('fld').getContext('2d'),cP=$('par').getContext('2d'),cU=ui.getContext('2d'),off=document.createElement('canvas'),oc=off.getContext('2d');
-let W=1,H=1,D=1,S=10,ox=0,oy=0,img=null,lut=null,dirty=true;
+const wrap=$('wrap'),ui=$('ui'),cP=$('par').getContext('2d'),off=document.createElement('canvas'),oc=off.getContext('2d');
+let cF=$('fld').getContext('2d'),cU=ui.getContext('2d'),W=1,H=1,D=1,S=10,ox=0,oy=0,img=null,lut=null,dirty=true;
 const X=x=>ox+x*S,Z=z=>oy-z*S,ix=p=>(p-ox)/S,iz=p=>(oy-p)/S;
 function size(){const b=wrap.getBoundingClientRect(),first=W==1;D=Math.min(2,devicePixelRatio||1);const cx=ix(W/2),cz=iz(H/2);W=b.width;H=b.height;for(const c of[$('fld'),$('par'),ui]){c.width=W*D;c.height=H*D}
   for(const c of[cF,cP,cU])c.setTransform(D,0,0,D,0,0);if(first)fit();else{ox=W/2-cx*S;oy=H/2+cz*S}dirty=true}
-function fit(){const h=G.R,w=G.w,n=W<600?4.2:9,b=bounds(V().pts.map(T)),fx=W*(W<600?.6:.36);
+function fit(){const b=bounds(every().map(T)),h=plan()?Math.max(G.R,(b.y1-b.y0)*(many()?.75:0)):G.R,w=G.W,n=W<600?4.2:9,fx=W*(W<600?.6:.36);
   if(plan()){S=Math.max(H/(9*h),Math.min(H/(4.6*h),W/(n*h+w)));oy=H/2+(b.y0+b.y1)/2*S}
   else{const g=Math.max(84,H*.09);S=Math.min((H-g)/(7*h),W/(n*h+w))*1.02;S=Math.max(S,Math.min((H-g)/(4.2*h),W/(n*h+w)));oy=H-g}
-  ox=fx-(b.x0+b.x1)/2*S;clearP()}
-function clearP(){cP.clearRect(0,0,W,H);for(let i=0;i<PN;i++)pp[4*i+3]=0;dirty=true}
+  if(quiet){S=plan()?Math.min(H/(3*h),W/(5.5*h+w)):Math.min((H-60)/(3.2*h),W/(5.5*h+w));oy=plan()?H/2+(b.y0+b.y1)/2*S:H-50;ox=W*.42-(b.x0+b.x1)/2*S;return}ox=fx-(b.x0+b.x1)/2*S;clearP()}
+function clearP(){if(quiet)return;cP.clearRect(0,0,W,H);for(let i=0;i<PN;i++)pp[4*i+3]=0;dirty=true}
 
 /* ---------- colours. Speed: one hue family, lightness always changing one way. Pressure: two hues either side of a neutral middle ---------- */
 const dark=()=>getComputedStyle(document.documentElement).colorScheme=='dark';
-function colours(){const d=dark(),st=M.map=='pressure'?(d?[[90,246,255],[14,120,150],[34,30,44],[170,30,140],[255,120,226]]:[[0,82,110],[96,180,204],[244,242,247],[222,130,205],[132,8,108]])
+const ramp=(d,m=M.map,mono)=>{const st=mono&&m=='pressure'?[[40,40,40],[105,105,105],[165,165,165],[212,212,212],[255,255,255]]:m=='pressure'?(d?[[90,246,255],[14,120,150],[34,30,44],[170,30,140],[255,120,226]]:[[0,82,110],[96,180,204],[244,242,247],[222,130,205],[132,8,108]])
     :(d?[[14,8,30],[58,20,112],[128,34,190],[226,62,214],[255,190,240]]:[[250,247,255],[222,200,250],[182,132,238],[134,50,206],[66,10,112]]);
-  lut=new Uint8ClampedArray(1024);for(let i=0;i<256;i++){const t=i/255*4,k=Math.min(3,t|0),f=t-k;for(let j=0;j<3;j++)lut[4*i+j]=st[k][j]+(st[k+1][j]-st[k][j])*f;lut[4*i+3]=255}
+  const l=new Uint8ClampedArray(1024);for(let i=0;i<256;i++){const t=i/255*4,k=Math.min(3,t|0),f=t-k;for(let j=0;j<3;j++)l[4*i+j]=st[k][j]+(st[k+1][j]-st[k][j])*f;l[4*i+3]=255}return l};
+let themeWas=null;
+function colours(){themeWas=dark();lut=ramp(themeWas);
   const g=$('lgc').getContext('2d'),q=g.createImageData(256,1);q.data.set(lut);g.putImageData(q,0,0);legend();if(G&&field())paint();if(G)clearP()}
-const vmax=()=>1.8*(plan()?windAt(M.lvl):windAt(G.R)),pmax=()=>1.5*qref();
+const vmax=()=>1.8*(plan()?windAt(M.lvl):windAt(G.R)),pmax=()=>1.5*qref(G.R);
 function legend(){if(!G)return;const p=M.map=='pressure',m=p?pmax():vmax();$('leg').hidden=M.map=='none';$('lgt').textContent=p?'Air pressure, Pa (− suction, + pushing)':'Air speed, m/s';$('lg0').textContent=p?'−'+m.toFixed(0):'0';$('lgm').textContent=p?'0':(m/2).toFixed(0);$('lgx').textContent=(p?'+':'')+m.toFixed(0)}
 
 /* the field on show: the live flow, or its average so far */
@@ -449,11 +586,13 @@ function moveParticles(m){const v=field();if(!$('oP').checked||!v||!m)return;cP.
   cP.stroke()}
 
 /* ---------- overlay: ground, building, handles, wind, probes, dimensions, load arrow ---------- */
-let tool='V',hot=null,drag=null,mouse=null,draft=null;
+const TOOLK='VBCSPTGJLKD';let tool='V',hot=null,drag=null,mouse=null,draft=null,pickd=null;                    // pickd = selected note or probe: {t:'a'|'p', i}
 const isBase=(a,b)=>!plan()&&a[1]<.01&&b[1]<.01;
-function handles(){const p=V().pts,h=[],few=p.length<=8;if(few)p.forEach((a,i)=>{const b=p[(i+1)%p.length];if(!isBase(a,b))h.push({k:'e',i,p:T([(a[0]+b[0])/2,(a[1]+b[1])/2]),c:'move'})});p.forEach((a,i)=>h.push({k:'v',i,p:T(a),c:'move'}));
+function handles(){const o=cur(),p=o.p,h=[];
+  if(o.o){const b=bounds(p),x=(b.x0+b.x1)/2,y=(b.y0+b.y1)/2;[[b.x1,y],[x,b.y1],[b.x0,y],[x,b.y0]].forEach((q,i)=>{if(plan()||i!=3||b.y0>.01)h.push({k:'s',i,p:T(q),c:'move'})})}
+  else{if(p.length<=8)p.forEach((a,i)=>{const b=p[(i+1)%p.length];if(!isBase(a,b))h.push({k:'e',i,p:T([(a[0]+b[0])/2,(a[1]+b[1])/2]),c:'move'})});p.forEach((a,i)=>h.push({k:'v',i,p:T(a),c:'move'}))}
   if(plan()){const r=ring();h.push({k:'t',p:[r*Math.cos(V().turn*Math.PI/180),r*Math.sin(V().turn*Math.PI/180)],c:'grab'})}return h}
-const ring=()=>Math.max(...V().pts.map(q=>Math.hypot(...q)))+76/S;
+const ring=()=>Math.max(...every().map(q=>Math.hypot(...q)))+76/S;
 const PX=62,ps=()=>Math.min(9,W*.16/Math.max(8,plan()?windAt(M.lvl)*1.4:windAt(iz(80)))),profZ=()=>plan()?iz(H/2):Math.min(10,iz(110));   // wind profile: left edge in px, px per m/s
 function text(c,s,x,y,al='left',col=css('--ink')){c.font='600 12px system-ui,sans-serif';c.textAlign=al;c.textBaseline='middle';c.lineWidth=4;c.lineJoin='round';c.strokeStyle=css('--panel');c.strokeText(s,x,y);c.fillStyle=col;c.fillText(s,x,y)}
 function arrow(c,x0,y0,x1,y1,col,w=1.6,h=8){const l=Math.hypot(x1-x0,y1-y0)||1,a=(x1-x0)/l,b=(y1-y0)/l;c.strokeStyle=c.fillStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1-a*h*.6,y1-b*h*.6);c.stroke();c.beginPath();c.moveTo(x1,y1);c.lineTo(x1-a*h-b*h/2,y1-b*h+a*h/2);c.lineTo(x1-a*h+b*h/2,y1-b*h-a*h/2);c.fill()}
@@ -461,20 +600,23 @@ function dot(c,x,y,on){c.beginPath();c.arc(x,y,on?8:6,0,7);c.fillStyle=on?css('-
 function drawUI(){const c=cU,ink=css('--ink'),mem=css('--mem'),n2=css('--neon2'),n3=css('--neon3'),pan=css('--panel'),gy=plan()?H-14:Z(0);c.clearRect(0,0,W,H);
   if(!plan()){c.fillStyle=pan;c.fillRect(0,gy,W,H-gy);c.strokeStyle=mem;c.lineWidth=2;c.beginPath();c.moveTo(0,gy);c.lineTo(W,gy);c.stroke();
     c.save();c.beginPath();c.rect(0,gy,W,9);c.clip();c.lineWidth=1;c.globalAlpha=.55;c.beginPath();for(let x=-10+(ox%12);x<W+12;x+=12){c.moveTo(x,gy+10);c.lineTo(x+10,gy)}c.stroke();c.restore()}
-  const q=V().pts.map(T),px=q.map(p=>[X(p[0]),Z(p[1])]),b=bounds(q),sg=Math.sign(area(q));
-  c.beginPath();px.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fillStyle=pan;c.fill();c.strokeStyle=mem;c.lineWidth=2.5;c.lineJoin='round';c.stroke();
-  const mids=px.map((a,i)=>{const e=px[(i+1)%px.length],l=Math.hypot(e[0]-a[0],e[1]-a[1])||1;return{x:(a[0]+e[0])/2,y:(a[1]+e[1])/2,l,n:[-sg*(e[1]-a[1])/l,sg*(e[0]-a[0])/l],m:l/S}});
-  if($('oL').checked)mids.forEach((m,i)=>{if(!G.L.used[i]||m.l<30)return;c.font='600 11px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillStyle=css('--mut');c.fillText(i+1,m.x-m.n[0]*15,m.y-m.n[1]*15)});
-  if($('oD').checked){if(plan())mids.forEach(m=>{if(m.l>34)text(c,m.m.toFixed(1)+' m',m.x+m.n[0]*22,m.y+m.n[1]*16,m.n[0]>.5?'left':m.n[0]<-.5?'right':'center')});
-    else{text(c,(b.x1-b.x0).toFixed(1)+' m',X((b.x0+b.x1)/2),gy+20,'center');const y=Z(b.y1);W<600?text(c,b.y1.toFixed(1)+' m',X((b.x0+b.x1)/2),y-20,'center'):text(c,b.y1.toFixed(1)+' m',X(b.x0)-12,y+(gy-y)*.25,'right')}}
+  const sel=G.g.b,b=bounds(every().map(T)),grp=many();let mids=[];
+  V().b.forEach((o,k)=>{const px=o.p.map(T).map(p=>[X(p[0]),Z(p[1])]),me=k==V().k;c.beginPath();px.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fillStyle=pan;c.fill();if(grp&&me){c.save();c.globalAlpha=.16;c.fillStyle=n2;c.fill();c.restore()}
+    c.strokeStyle=grp&&me?n2:mem;c.lineWidth=2.5;c.lineJoin='round';c.stroke();if(grp){const g=me?sel:geo(k).b;c.font='800 14px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillStyle=me?ink:css('--mut');c.fillText(letter(k),X((g.x0+g.x1)/2),Z((g.y0+g.y1)/2))}});
+  G.L.w.forEach((w,i)=>{if(w.k!=V().k)return;const a=[X(G.x0+w.a[0]*G.dx),Z(G.y0+w.a[1]*G.dx)],e=[X(G.x0+w.b[0]*G.dx),Z(G.y0+w.b[1]*G.dx)];mids.push({x:(a[0]+e[0])/2,y:(a[1]+e[1])/2,l:w.l*G.dx*S,n:[w.n[0],-w.n[1]],m:w.l*G.dx,j:w.j,on:G.L.used[i]})});
+  if($('oL').checked)mids.forEach(m=>{if(!m.on||m.l<(cur().o?18:30))return;c.font='600 11px system-ui';c.textAlign='center';c.textBaseline='middle';c.fillStyle=css('--mut');c.fillText(m.j+1,m.x-m.n[0]*15,m.y-m.n[1]*15)});
+  if($('oD').checked){const w=(sel.x1-sel.x0).toFixed(1)+' m',hh=(sel.y1-sel.y0).toFixed(1)+' m';if(plan()&&!cur().o)mids.forEach(m=>{if(m.l>34)text(c,m.m.toFixed(1)+' m',m.x+m.n[0]*22,m.y+m.n[1]*16,m.n[0]>.5?'left':m.n[0]<-.5?'right':'center')});
+    else if(plan())text(c,hh==w?'⌀ '+w:w+' × '+hh,X((sel.x0+sel.x1)/2),Z(sel.y0)+16,'center');
+    else{text(c,w,X((sel.x0+sel.x1)/2),gy+20,'center');const y=Z(sel.y1),t=sel.y1.toFixed(1)+' m';W<600||grp?text(c,t,X((sel.x0+sel.x1)/2),y-20,'center'):text(c,t,X(sel.x0)-12,y+(gy-y)*.25,'right')}}
   if(plan()&&tool=='V'){c.strokeStyle=n2;c.globalAlpha=.45;c.lineWidth=1;c.setLineDash([4,5]);c.beginPath();c.arc(X(0),Z(0),ring()*S,0,7);c.stroke();c.setLineDash([]);c.globalAlpha=1}
   if(tool=='V')handles().forEach(h=>{const id=h.k+(h.i??''),on=hot==id||drag?.id==id,x=X(h.p[0]),y=Z(h.p[1]);if(h.k=='e'&&!on){c.beginPath();c.arc(x,y,4,0,7);c.fillStyle=pan;c.fill();c.strokeStyle=n2;c.lineWidth=1.5;c.stroke()}else dot(c,x,y,on);if(h.k=='t')text(c,'Turn '+V().turn+'°',x+13,y)});
-  if($('oA').checked&&A.n){const l=loads();if(l){const k=46,fx=l[0].c*k,fy=l[1].c*k*(plan()?1:G.w/G.ref),x=X((b.x0+b.x1)/2),y=Z((b.y0+b.y1)/2),n=Math.hypot(fx,fy);if(n>4){arrow(c,x,y,x+fx,y-fy,css('--panel'),7,17);arrow(c,x,y,x+fx,y-fy,n3,3,13);text(c,fmt(n/k*qref()*G.ref/1e3)+' kN/m',x+fx+(fx<0?-8:8),y-fy-10,fx<0?'right':'left')}}}
+  if($('oA').checked&&A.n)V().b.forEach((_,i)=>{const l=loads(i),g=geo(i),z=qref(g.h)*g.h/(qref(G.R)*G.R);if(l){const k=46*z,fx=l[0].c*k,fy=l[1].c*k*(plan()?1:g.w/g.h),x=X((g.b.x0+g.b.x1)/2),y=Z((g.b.y0+g.b.y1)/2),n=Math.hypot(fx,fy);if(n>4){arrow(c,x,y,x+fx,y-fy,css('--panel'),7,17);arrow(c,x,y,x+fx,y-fy,n3,3,13);text(c,fmt(n/k*qref(g.h)*g.h/1e3)+' kN/m',x+fx+(fx<0?-8:8),y-fy-10,fx<0?'right':'left')}}});
   if($('oW').checked){const k=ps(),y0=plan()?H-90:gy,zt=iz(70);c.globalAlpha=.9;c.strokeStyle=ink;c.lineWidth=1.4;c.beginPath();c.moveTo(PX,y0);c.lineTo(PX,70);c.stroke();c.beginPath();
     for(let i=0;i<=60;i++){const z=iz(y0)+(zt-iz(y0))*(i/60)**2,x=PX+free(z)*k;i?c.lineTo(x,Z(z)):c.moveTo(x,Z(z))}c.stroke();for(let y=y0-26;y>78;y-=30)arrow(c,PX,y,PX+free(iz(y))*k,y,ink,1.3);c.globalAlpha=1;
-    const z=profZ(),x=PX+free(z)*k;dot(c,x,Z(z),hot=='U'||drag?.id=='U');text(c,plan()?windAt(M.lvl).toFixed(1)+' m/s at '+M.lvl+' m up':M.U.toFixed(1)+' m/s at 10 m',x+13,Z(z))}
-  M.probes[M.view].forEach((p,i)=>{const x=X(p[0]),y=Z(p[1]),r=read(p);c.beginPath();c.arc(x,y,5,0,7);c.fillStyle=n3;c.fill();c.strokeStyle=pan;c.lineWidth=2;c.stroke();text(c,'P'+(i+1)+(r?'  '+r.s.toFixed(1)+' m/s · '+r.k.toFixed(2)+'× · '+sgn(r.p,0)+' Pa':'  no air here'),x+11,y-10)});
-  if(draft){const p=draft.box?[[draft.a[0],draft.a[1]],[draft.b[0],draft.a[1]],[draft.b[0],draft.b[1]],[draft.a[0],draft.b[1]]]:draft.pts.concat(mouse?[snap(mouse)]:[]);c.beginPath();p.forEach((q,i)=>i?c.lineTo(X(q[0]),Z(q[1])):c.moveTo(X(q[0]),Z(q[1])));if(draft.box)c.closePath();c.strokeStyle=n3;c.lineWidth=2;c.setLineDash([6,4]);c.stroke();c.setLineDash([]);
+    if(!quiet){const z=profZ(),x=PX+free(z)*k;dot(c,x,Z(z),hot=='U'||drag?.id=='U');text(c,plan()?windAt(M.lvl).toFixed(1)+' m/s at '+M.lvl+' m up':M.U.toFixed(1)+' m/s at 10 m',x+13,Z(z))}}
+  M.probes[M.view].forEach((p,i)=>{const x=X(p[0]),y=Z(p[1]),r=read(p);c.beginPath();c.arc(x,y,pickd?.t=='p'&&pickd.i==i?8:5,0,7);c.fillStyle=n3;c.fill();c.strokeStyle=pickd?.t=='p'&&pickd.i==i?ink:pan;c.lineWidth=2;c.stroke();text(c,'P'+(i+1)+(r?'  '+r.s.toFixed(1)+' m/s · '+r.k.toFixed(2)+'× · '+sgn(r.p,0)+' Pa':'  no air here'),x+11,y-10)});
+  drawAnn(c);
+  if(draft){const p=draft.box?(draft.round?roundOf(draft.a,draft.b)?.p||[draft.a,draft.b]:[[draft.a[0],draft.a[1]],[draft.b[0],draft.a[1]],[draft.b[0],draft.b[1]],[draft.a[0],draft.b[1]]]):draft.pts.concat(mouse?[snap(mouse)]:[]);c.beginPath();p.forEach((q,i)=>i?c.lineTo(X(q[0]),Z(q[1])):c.moveTo(X(q[0]),Z(q[1])));if(draft.box)c.closePath();c.strokeStyle=n3;c.lineWidth=2;c.setLineDash([6,4]);c.stroke();c.setLineDash([]);
     if(draft.box){const b=bounds(p);text(c,(b.x1-b.x0).toFixed(1)+' × '+(b.y1-b.y0).toFixed(1)+' m',X(b.x1)+10,Z(b.y1))}else draft.pts.forEach((q,i)=>dot(c,X(q[0]),Z(q[1]),i==0&&draft.pts.length>2))}
   const L=nice(90/S),x1=W-18,yy=H-12;c.strokeStyle=ink;c.lineWidth=2;c.beginPath();c.moveTo(x1-L*S,yy-4);c.lineTo(x1-L*S,yy);c.lineTo(x1,yy);c.lineTo(x1,yy-4);c.stroke();text(c,L+' m',x1-L*S-8,yy-3,'right')}
 const sgn=(v,d)=>{const s=Math.abs(v).toFixed(d);return(+s==0?'':v<0?'−':'+')+s},fmt=v=>{const a=Math.abs(v);return(v<0&&+a.toPrecision(3)?'−':'')+(a>=100?a.toFixed(0):a>=10?a.toFixed(1):a.toFixed(2))};
@@ -485,16 +627,16 @@ function chip(){const c=$('chip'),p=mouse&&!drag&&!draft&&[ix(mouse[0]),iz(mouse
   c.style.left=clamp(mouse[0]+16,4,Math.max(4,W-c.offsetWidth-6))+'px';c.style.top=clamp(mouse[1]+18,4,H-34)+'px'}
 
 /* ---------- main loop ---------- */
-let last=0,rT=0,rS=0,uiT=0;
+let pT=0,last=0,rT=0,rS=0,uiT=0;
 async function advance(m){const g=gen,t=performance.now();flying++;try{sim.step(m);const o=await sim.read();if(g!=gen||!o)return;live=o.vel;rS+=m*dtp();peak=scan(live);if(!(peak<.75)){unstable();return}
     record(o,m);if(A.n&&(M.avg||!mean)){mean=mean||new Float32Array(A.sum.length);for(let i=0;i<mean.length;i++)mean[i]=A.sum[i]/A.n}
     paint();moveParticles(m);dirty=true;
     const ms=performance.now()-t;if(sim.kind=='gpu')cap=clamp(ms>45?cap*.8:ms<28?cap+2:cap,2,160)|0;else cap=clamp(Math.round(m*13/Math.max(ms,.5)),1,40)}
   finally{flying--}}
 function loop(t){const dt=clamp((t-last)/1e3,0,.05);last=t;
-  if(sim){if(playing&&!document.hidden){want=M.spd?Math.min(want+dt*M.spd/dtp(),2*cap):2*cap;const m=Math.min(want|0,cap);if(m>0&&flying<(sim.kind=='gpu'?2:1)){want-=m;advance(m)}}
-    if(dirty){drawField();drawUI();chip();dirty=false}terminal(t);
-    if(t-uiT>400){const s=(t-rT)/1e3;if(playing&&s>0&&s<3)rate=rate*.5+.5*rS/s;rS=0;rT=t;uiT=t;info()}}
+  if(sim){if(playing&&!document.hidden){want=M.spd&&!sw?.on?Math.min(want+dt*M.spd/dtp(),2*cap):2*cap;const m=Math.min(want|0,cap);if(m>0&&flying<(sim.kind=='gpu'?2:1)){want-=m;advance(m)}}
+    if(dirty){drawField();drawUI();chip();popRead();dirty=false}terminal(t);if(t-pT>120){pT=t;drawPush()}
+    if(t-uiT>400){sweepTick();const s=(t-rT)/1e3;if(playing&&s>0&&s<3)rate=rate*.5+.5*rS/s;rS=0;rT=t;uiT=t;info()}}
   requestAnimationFrame(loop)}
 /* the settling readout: types itself out, then flashes until the start-up flow has cleared */
 const term={t:0,s:''},LINE='SIMULATION SETTLING';
@@ -503,111 +645,533 @@ function terminal(t){const e=$('term'),p=run/turnover()/SETTLE,show=p<1&&$('oS')
   $('t1').textContent=LINE.slice(0,n);$('t1').parentNode.classList.toggle('blink',n==LINE.length&&playing);$('t2').textContent='['+'█'.repeat(bar)+'░'.repeat(20-bar)+'] '+String(Math.floor(p*100)).padStart(3)+'%';$('t3').textContent=playing?'clearing start-up flow, averages on hold':'paused'}
 function info(){if(!G)return;const p=run/turnover()/SETTLE,ok=settled(),d=done();$('iFlow').textContent=ok?'Developed':'Settling, '+Math.floor(p*100)+'%';$('bar').firstElementChild.style.width=Math.min(100,(ok?d:p)*100)+'%';
   $('iAvg').textContent=!ok?'Start once settled':d<1?'Building up, '+Math.floor(d*100)+'%':'Ready';
-  $('iMax').textContent=live?(peak*toMS()).toFixed(1)+' m/s':'–';$('iRate').textContent=!playing?'Paused':rate>0?(M.spd&&rate>.95*M.spd?M.spd+'× real time':rate.toFixed(1)+'× (as fast as it can)'):'Starting';$('iDev').textContent=devText;table()}
+  $('iMax').textContent=live?(peak*toMS()).toFixed(1)+' m/s':'–';$('iRate').textContent=!playing?'Paused':rate>0?(M.spd&&!sw?.on&&rate>.95*M.spd?M.spd+'× real time':rate.toFixed(1)+'× (as fast as it can)'):'Starting';$('iDev').textContent=devText;table();ecTable();drawSpectrum();rpReady()}
 let tT=0;function toast(s){const e=$('toast');e.textContent=s;e.hidden=false;clearTimeout(tT);tT=setTimeout(()=>e.hidden=true,6000)}
 
 /* ---------- loads panel ---------- */
-const describe=()=>{const b=bounds(V().pts),t=TERRAIN.find(a=>a[0]==M.z0);return V().name+', '+(b.x1-b.x0).toFixed(1)+' × '+(b.y1-b.y0).toFixed(1)+' m'+(V().turn?', turned '+V().turn+'°':'')+', '+M.U+' m/s, '+t[1].toLowerCase()+(plan()?', '+M.lvl+' m up':'')};
+/* average pressure force on each wall of the selected building; round ones are read in strips, named by their angle from the wind */
+const facesNow=()=>G.L.w.map((w,i)=>({i,w,n:-(A.face[2*i]*w.n[0]+A.face[2*i+1]*w.n[1])/A.n})).filter(o=>o.w.k==V().k&&G.L.used[o.i]),angleOf=w=>Math.round(Math.acos(clamp(-w.n[0],-1,1))*180/Math.PI)+'° from the wind';
+const describe=()=>{const b=bounds(cur().p),t=TERRAIN.find(a=>a[0]==M.z0);return V().name+(many()?' (building '+letter(V().k)+' of '+V().b.length+')':'')+', '+(b.x1-b.x0).toFixed(1)+' × '+(b.y1-b.y0).toFixed(1)+' m'+(V().turn?', turned '+V().turn+'°':'')+', '+M.U+' m/s, '+t[1].toLowerCase()+(plan()?', '+M.lvl+' m up':'')};
 let shown='';
 function table(){if(!$('loads').open)return;const l=A.n?loads():null,q=qref()/1e3,r=done()>=1,base=M.base[M.view];let h='';
   if(!l)h='<p class="note">'+(settled()?'Collecting loads…':'Loads appear once the flow has settled.')+'</p>';
-  else{h='<table><tr><th>'+(plan()?'Per metre of height':'Per metre of length')+'</th><th>Average</th><th>Peak</th><th>Coef.</th></tr>'+l.map(o=>`<tr><td>${o.n}<small>${o.u}</small></td><td>${fmt(o.c*q*o.size)}<small>± ${fmt(o.pm*q*o.size)}</small></td><td>${fmt(o.pk*q*o.size)}</td><td>${sgn(o.c,2)}</td></tr>`).join('')+'</table>';}
+  else{if(many())h='<p class="note"><b>Building '+letter(V().k)+'</b> of '+V().b.length+'. Click another building to see its loads.</p>';h+='<table><tr><th>'+(plan()?'Per metre of height':'Per metre of length')+'</th><th>Average</th><th>Peak</th><th>Coef.</th></tr>'+l.map(o=>`<tr><td>${o.n}<small>${o.u}</small></td><td>${fmt(o.c*q*o.size)}<small>± ${fmt(o.pm*q*o.size)}</small></td><td>${fmt(o.pk*q*o.size)}</td><td>${sgn(o.c,2)}</td></tr>`).join('')+'</table>';}
   if(base){h+='<h3>Against the baseline</h3><p class="note">Baseline: '+base.text+(base.ql!=M.ql?'. <b>It used a different grid detail</b>, so part of any change is the grid.':'')+'</p>';
     if(l){h+='<table><tr><th>Load</th><th>Baseline</th><th>Now</th><th>Change</th><th>Coef.</th></tr>'+l.map((o,i)=>{const b=base.rows[i],B=b.c*b.f,N=o.c*q*o.size,pm=Math.hypot(b.pm*b.f,o.pm*q*o.size),cp=Math.hypot(b.pm,o.pm),ch=(a,c,e)=>!r?'…':Math.abs(a-c)<=e||!c?'<span class="same">no clear difference</span>':sgn(100*(a-c)/Math.abs(c),0)+'%';
       return`<tr><td>${o.n}</td><td>${fmt(B)}</td><td>${fmt(N)}</td><td>${ch(N,B,pm)}</td><td>${ch(o.c,b.c,cp)}</td></tr>`}).join('')+'</table><p class="note">'+(r?'Changes smaller than the ± ranges are not counted.':'Changes appear when the averages are ready.')+' “Coef.” compares the shapes alone, leaving out size and wind speed.</p>'}}
-  if(l){const k=toPa()*3,f=G.L.w.map((w,i)=>({i,w,n:-(A.face[2*i]*w.n[0]+A.face[2*i+1]*w.n[1])/A.n})).filter(o=>G.L.used[o.i]);
-    h+='<table><tr><th>Wall or roof face</th><th>Average pressure</th><th>Load, kN/m</th></tr>'+f.map(o=>`<tr><td>Face ${o.i+1}<small>${(o.w.l*G.dx).toFixed(1)} m</small></td><td>${sgn(o.n/o.w.l*k,0)} Pa</td><td>${sgn(o.n*k*G.dx/1e3,2)}</td></tr>`).join('')+'</table><p class="note">+ pushes on the face, − pulls it outwards.</p>'}
+  if(l){const k=toPa()*3,f=facesNow();
+    h+='<table><tr><th>Wall or roof face</th><th>Average pressure</th><th>Load, kN/m</th></tr>'+f.map(o=>`<tr><td>Face ${o.w.j+1}<small>${cur().o?angleOf(o.w):(o.w.l*G.dx).toFixed(1)+' m'}</small></td><td>${sgn(o.n/o.w.l*k,0)} Pa</td><td>${sgn(o.n*k*G.dx/1e3,2)}</td></tr>`).join('')+'</table><p class="note">+ pushes on the face, − pulls it outwards.'+(cur().o?' Round walls are read in flat strips.':'')+'</p>'}
   if(h!=shown){shown=h;$('ltab').innerHTML=h}$('bBase').textContent=base?'Replace baseline':'Set as baseline';$('bClr').hidden=!base}
 $('bBase').onclick=()=>{const l=A.n&&loads();if(!l||done()<1){toast('Wait until “Averages” in the Info panel says Ready, then set the baseline.');return}const q=qref()/1e3;M.base[M.view]={text:describe(),ql:M.ql,rows:l.map(o=>({c:o.c,pm:o.pm,f:q*o.size}))};info();toast('Baseline set. Change anything and compare.')};
 $('bClr').onclick=()=>{delete M.base[M.view];info()};$('loads').ontoggle=()=>info();
 
 /* ---------- editing ---------- */
-function fields(){const b=bounds(V().pts);for(const[i,v]of[['bh',b.y1-(plan()?b.y0:0)],['bw',b.x1-b.x0],['ws',M.U],['wr',M.U],['tn',V().turn],['tr',V().turn],['lv',M.lvl]])$(i).value=+v.toFixed(2);
+function fields(){const b=bounds(cur().p);for(const[i,v]of[['bh',b.y1-(plan()?b.y0:0)],['bw',b.x1-b.x0],['ws',M.U],['wr',M.U],['tn',V().turn],['tr',V().turn],['lv',M.lvl],['fn',M.fn||+natural().toFixed(2)]])$(i).value=+v.toFixed(2);
   $('ql').value=M.ql;$('spd').value=M.spd;$('z0').value=M.z0;$('map').value=M.map;$('sd').value=V().turn?180:0;$('avg').value=+M.avg;document.body.dataset.view=M.view;$('hl').textContent=plan()?'Size across':'Height';$('wl').textContent=plan()?'Size along':'Width';
-  for(const[i,v]of[['vS','S'],['vP','P']]){$(i).classList.toggle('on',M.view==v);$(i).setAttribute('aria-pressed',M.view==v)}for(const k of'VBGP'){$('t'+k).classList.toggle('on',tool==k);$('t'+k).setAttribute('aria-pressed',tool==k)}legend();dirty=true}
+  for(const[i,v]of[['vS','S'],['vP','P']]){$(i).classList.toggle('on',M.view==v);$(i).setAttribute('aria-pressed',M.view==v)}for(const k of TOOLK){$('t'+k).classList.toggle('on',tool==k);$('t'+k).setAttribute('aria-pressed',tool==k)}$('bl').textContent=many()?'Building '+letter(V().k)+' of '+V().b.length:'Building';$('bDel').disabled=!many();legend();dirty=true}
 /* keeps the size within what the grid can show, and keeps the building centred on its turning point */
-function limits(){const v=V(),b=bounds(v.pts),w=b.x1-b.x0,h=b.y1-(plan()?b.y0:0),h1=clamp(h,3,150),w1=clamp(w,plan()?.1*h1:Math.max(.5,.15*h1),plan()?150:6*h1);scale(w1/w,h1/h);
-  const c=bounds(v.pts),o=[(c.x0+c.x1)/2,plan()?(c.y0+c.y1)/2:0],d=T(o);v.pts=v.pts.map(p=>[p[0]-o[0],p[1]-o[1]]);ox+=d[0]*S;oy-=d[1]*S;M.probes[M.view]=M.probes[M.view].map(p=>[p[0]-d[0],p[1]-d[1]])}
-function scale(a,b){const v=V(),c=bounds(v.pts),m=(c.x0+c.x1)/2,n=plan()?(c.y0+c.y1)/2:0;v.pts=v.pts.map(p=>[m+(p[0]-m)*a,n+(p[1]-n)*b])}
-function shape(refit){limits();fails=0;build();if(!plan())M.h=G.h;if(refit)fit();else clearP();fields();info()}
-function setWind(u){M.U=clamp(u||10,1,40);fields();if(field())paint()}
-const span=()=>{const b=bounds(V().pts);return[b.x1-b.x0,b.y1-(plan()?b.y0:0)]};
+function limits(){const v=V(),b=bounds(cur().p),w=b.x1-b.x0,h=b.y1-(plan()?b.y0:0),h1=clamp(h,3,150),w1=clamp(w,plan()?.1*h1:Math.max(.5,.15*h1),plan()?150:6*h1);if(h1!=h||w1!=w)scale(w1/w,h1/h);
+  const c=bounds(every()),o=[(c.x0+c.x1)/2,plan()?(c.y0+c.y1)/2:0],d=T(o);if(!o[0]&&!o[1])return;v.b=v.b.map(q=>({...q,p:q.p.map(p=>[p[0]-o[0],p[1]-o[1]])}));ox+=d[0]*S;oy-=d[1]*S;M.probes[M.view]=M.probes[M.view].map(p=>[p[0]-d[0],p[1]-d[1]]);M.ann[M.view]=M.ann[M.view].map(a=>({...a,x1:a.x1-d[0],x2:a.x2-d[0],y1:a.y1-d[1],y2:a.y2-d[1]}))}
+/* the whole group must fit in a tunnel the grid can hold */
+function fits(l){const R=Math.max(...l.map(o=>{const q=bounds(o.p.map(T));return plan()?Math.max(q.y1-q.y0,(q.x1-q.x0)/2):q.y1})),b=bounds(l.flatMap(o=>o.p.map(T)));return b.x1-b.x0<=16*R&&(!plan()||b.y1-b.y0<=12*R)}
+const setP=p=>{V().b=V().b.map((o,k)=>k==V().k?{...o,p}:o)};
+function choose(k){if(k==V().k||!V().b[k])return;V().k=k;own();fields();info();commit()}
+function addB(o,rep){const v=V(),l=rep?v.b.map((q,k)=>k==v.k?o:q):v.b.concat([o]);if(l.length>MAXB){toast('Up to '+MAXB+' buildings. Delete one first.');return false}if(!fits(l)){toast('That is too far from the other buildings for the grid.');return false}v.b=l;if(!rep)v.k=l.length-1;v.name=l.length>1?'Group of '+l.length+' buildings':'Drawn shape';shape();return true}
+function dropB(){const v=V();if(!many()||sw?.on)return;v.b=v.b.filter((_,k)=>k!=v.k);v.k=Math.min(v.k,v.b.length-1);v.name=many()?'Group of '+v.b.length+' buildings':'Edited shape';shape();toast('Building deleted. Undo brings it back.')}
+function dupB(){const v=V(),b=bounds(every()),g=bounds(cur().p),dx=b.x1-g.x0+Math.max(2,near(.5*(g.x1-g.x0)));addB({...cur(),p:cur().p.map(q=>[q[0]+dx,q[1]])})}
+$('bDup').onclick=()=>sw?.on||dupB();$('bDel').onclick=dropB;
+/* a round shape between two corners: an ellipse, or in Section a dome when it starts on the ground */
+function roundOf(a,b){const x0=Math.min(a[0],b[0]),x1=Math.max(a[0],b[0]),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]),cx=(x0+x1)/2;if(x1-x0<1||y1-y0<1)return null;return!plan()&&y0<.01?dome(cx,x1-x0,y1):disc(cx,(y0+y1)/2,x1-x0,y1-y0)}
+function scale(a,b){const c=bounds(cur().p),m=(c.x0+c.x1)/2,n=plan()?(c.y0+c.y1)/2:0;setP(cur().p.map(p=>[m+(p[0]-m)*a,n+(p[1]-n)*b]))}
+function shape(refit){limits();fails=0;pickd=null;annPop();build();if(refit)fit();else clearP();fields();info();commit()}
+function setWind(u,end){M.U=clamp(u||10,1,40);fields();if(field())paint();if(end)commit()}
+const span=()=>{const b=bounds(cur().p);return[b.x1-b.x0,b.y1-(plan()?b.y0:0)]};
 $('bh').onchange=e=>{const v=+e.target.value;if(v>0){scale(1,v/span()[1]);V().name='Edited shape';shape(true)}};$('bw').onchange=e=>{const v=+e.target.value;if(v>0){scale(v/span()[0],1);V().name='Edited shape';shape(true)}};
-$('ws').onchange=e=>setWind(+e.target.value);$('wr').oninput=e=>setWind(+e.target.value);$('lv').onchange=e=>{M.lvl=clamp(+e.target.value||10,2,150);setWind(M.U)};
+$('ws').onchange=e=>setWind(+e.target.value,1);$('wr').oninput=e=>setWind(+e.target.value);$('wr').onchange=e=>setWind(+e.target.value,1);$('lv').onchange=e=>{M.lvl=clamp(+e.target.value||10,2,150);setWind(M.U,1)};
 const turn=(a,live)=>{V().turn=((Math.round(a)%360)+360)%360;if(live){sim.setSolid(mask());links();settle();fields()}else shape()};
 $('tn').onchange=e=>turn(+e.target.value||0);$('tr').oninput=e=>turn(+e.target.value,true);$('tr').onchange=e=>turn(+e.target.value);$('sd').onchange=e=>turn(+e.target.value);
-$('z0').onchange=e=>{M.z0=+e.target.value;plan()?setWind(M.U):shape()};$('ql').onchange=e=>{M.ql=+e.target.value;shape()};$('spd').onchange=e=>{M.spd=+e.target.value;want=0};
+$('z0').onchange=e=>{M.z0=+e.target.value;plan()?setWind(M.U,1):shape()};$('ql').onchange=e=>{M.ql=+e.target.value;shape()};$('spd').onchange=e=>{M.spd=+e.target.value;want=0};
 $('map').onchange=e=>{M.map=e.target.value;colours();dirty=true};$('avg').onchange=e=>{M.avg=e.target.value=='1';if(M.avg&&!settled())toast('The average is collected once the flow has settled. Showing the live flow until then.');if(M.avg&&A.n){mean=mean||new Float32Array(A.sum.length);for(let i=0;i<mean.length;i++)mean[i]=A.sum[i]/A.n}paint();clearP()};
-function presets(){$('pre').length=1;PRE[M.view].forEach((p,i)=>$('pre').add(new Option(p[0],i)))}
-$('pre').onchange=e=>{const p=PRE[M.view][e.target.value];if(!p)return;V().pts=p[1];V().name=p[0];V().turn=0;shape(true);e.target.value=''};
-const setView=v=>{if(M.view==v)return;M.view=v;draft=null;presets();shape(true)};$('vS').onclick=()=>setView('S');$('vP').onclick=()=>setView('P');
-const HINT={B:'Drag out a rectangle. It replaces the building.',G:'Click each corner, then click the first corner again (or press Enter) to finish. Esc cancels.',P:'Click in the air to drop a probe. Click a probe to remove it.'};
-const setTool=k=>{tool=k;draft=null;hot=null;ui.style.cursor=k=='V'?'grab':'crosshair';if(HINT[k])toast(HINT[k]);fields()};for(const k of'VBGP')$('t'+k).onclick=()=>setTool(k);
+function presets(){sweepForm();$('pre').length=1;PRE[M.view].forEach((p,i)=>$('pre').add(new Option(p.n,i)))}
+function load(v,i){const p=PRE[v]?.[i];if(!p||sw?.on)return;M.view=v;draft=null;presets();Object.assign(V(),{b:p.b,k:p.k||0,name:p.n,turn:p.turn||0});M.ann[v]=[];M.probes[v]=(p.pr||[]).map(q=>[...q]);shape(true);if(p.note)toast(p.note)}
+$('pre').onchange=e=>{load(M.view,e.target.value);e.target.value=''};
+const setView=v=>{if(M.view==v||sw?.on)return;M.view=v;draft=null;presets();shape(true)};$('vS').onclick=()=>setView('S');$('vP').onclick=()=>setView('P');
+const HINT={B:'Drag out a rectangular building.',C:'Drag out a round building. In Section, start on the ground for a dome, or in the air for a cylinder.',S:'Click each corner, then click the first corner again (or press Enter) to finish. Esc cancels.',P:'Click in the air to drop a probe. Click a probe to select it, then press Delete to remove it.',
+  T:'Click to place a text note, then type in the pop-up.',G:'Drag to draw a box (Shift = square).',J:'Drag to draw an ellipse (Shift = circle).',L:'Drag to draw a line (Shift = horizontal or vertical).',K:'Drag to draw an arrow (Shift = horizontal or vertical).',D:'Drag between two points to add a dimension. It snaps to building corners. Hold Alt to place it freely.'};
+const setTool=k=>{if(sw?.on)k='V';tool=k;draft=null;hot=null;if(k!='V'){pickd=null;annPop()}ui.style.cursor=k=='V'?'grab':'crosshair';if(HINT[k])toast(HINT[k]);fields()};for(const k of TOOLK)$('t'+k).onclick=()=>setTool(k);
 const setPlay=p=>{playing=p;$('play').textContent=p?'❚❚ Pause':'▶ Play';$('play').classList.toggle('on',p);info()};
 $('play').onclick=()=>setPlay(!playing);$('step').onclick=()=>{setPlay(false);if(!flying)advance(Math.max(1,Math.min(cap,Math.round((M.spd||4)/60/dtp()))))};$('again').onclick=()=>{build();clearP()};$('fit').onclick=fit;
-['oW','oD','oL','oA','oS'].forEach(i=>$(i).onchange=()=>dirty=true);$('oP').onchange=()=>clearP();
-$('theme').onclick=()=>{document.documentElement.dataset.theme=dark()?'light':'dark'};new MutationObserver(colours).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',colours);
-addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA|BUTTON|SUMMARY/.test(e.target.tagName)&&e.target.type!='checkbox'&&!(draft&&/Enter|Escape/.test(e.key))||$('dlg').open||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
-  if(k=='enter'&&draft?.pts){e.preventDefault();finish();return}if(k=='escape'){setTool('V');return}
-  const b={' ':'play','.':'step',r:'again',f:'fit',v:'tV',b:'tB',g:'tG',p:'tP','1':'vS','2':'vP'}[k];if(b){e.preventDefault();$(b).click()}});
+['oW','oD','oL','oA','oS','oN'].forEach(i=>$(i).onchange=()=>dirty=true);$('oP').onchange=()=>clearP();
+$('theme').onclick=()=>{document.documentElement.dataset.theme=dark()?'light':'dark'};new MutationObserver(()=>{if(dark()!=themeWas)colours()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});matchMedia('(prefers-color-scheme:dark)').addEventListener('change',colours);
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&/^[cvd]$/i.test(e.key)&&!$('dlg').open&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&pickd?.t=='a'){if(e.key.toLowerCase()!='c'){e.preventDefault();annDup()}return}
+  if((e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key)&&!$('dlg').open&&!/INPUT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();undo(e.key.toLowerCase()=='y'||e.shiftKey?1:-1);return}if((/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!='checkbox'||/BUTTON|SUMMARY/.test(e.target.tagName)&&/Enter| /.test(e.key))&&!(draft&&/Enter|Escape/.test(e.key))||!$('rpOv').hidden||$('dlg').open||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+  if(k=='enter'&&draft?.pts){e.preventDefault();finish();return}if(k=='escape'){pickd=null;annPop();setTool('V');return}if(k=='delete'||k=='backspace'){e.preventDefault();removeSel();return}
+  const b={' ':'play','.':'step',r:'again',f:'fit',...Object.fromEntries([...TOOLK].filter(q=>q!='F'&&q!='R').map(q=>[q.toLowerCase(),'t'+q])),'1':'vS','2':'vP'}[k];if(b){e.preventDefault();$(b).click()}});
+
+/* ---------- undo: one step per finished change ---------- */
+const KEEP=['view','S','P','len','U','z0','lvl','probes','ann'],snapM=()=>JSON.stringify(Object.fromEntries(KEEP.map(k=>[k,M[k]])));
+const hist=[];let hi=-1,sw=null;
+function commit(){if(sw?.on||!G)return;const s=snapM();if(hist[hi]!=s){hist.length=hi+1;hist.push(s);if(hist.length>100)hist.shift();hi=hist.length-1}$('undo').disabled=hi<1;$('redo').disabled=hi>=hist.length-1;
+  try{localStorage.setItem('windpusher',JSON.stringify(file()))}catch(e){}}
+function restore(s){const o=JSON.parse(s),flow=k=>JSON.stringify([k.view,k.S,k.P,k.z0],(a,b)=>a=='k'||a=='name'?undefined:b),same=flow(o)==flow(M),v=M.view;Object.assign(M,o);pickd=null;annPop();if(v!=M.view)presets();if(same){own();fields();info();if(field())paint();commit()}else{shape(v!=M.view);hist[hi]=snapM()}}
+const undo=d=>{const n=hi+d;if(n<0||n>=hist.length||sw?.on)return;hi=n;restore(hist[n])};
+$('undo').onclick=()=>undo(-1);$('redo').onclick=()=>undo(1);
+
+/* ---------- save and open ---------- */
+const file=()=>({app:'Wind Pusher',version:2,model:Object.fromEntries([...KEEP,'ec','fn'].map(k=>[k,M[k]]))});
+/* reads a saved case, keeping only values that make sense */
+function readCase(d){const m=d?.model;if(d?.app!='Wind Pusher'||!m)throw Error('This is not a Wind Pusher file.');const num=(v,a,b,q)=>Number.isFinite(+v)?clamp(+v,a,b):q,o={};
+  const P=p=>Array.isArray(p)&&p.length>=3&&p.length<=60&&p.every(q=>Array.isArray(q)&&q.length==2&&q.every(Number.isFinite));
+  for(const v of'SP'){const s=m[v],l=s?.pts?[{p:s.pts,o:0}]:s?.b;if(!Array.isArray(l)||!l.length||l.length>MAXB||!l.every(q=>P(q?.p)&&(q.o?Math.abs(area(q.p))>.5:simple(q.p))))throw Error('The building shape in this file cannot be used.');
+    o[v]={b:l.map(q=>({p:q.p.map(a=>[a[0],a[1]]),o:Number.isInteger(q.o)?clamp(q.o,0,8):0})),k:clamp(Math.round(num(s.k,0,MAXB,0)),0,l.length-1),turn:v=='P'?Math.round(num(s.turn,0,359,0)):s.turn==180?180:0,name:String(s.name||'Opened shape').slice(0,60)};if(v=='P')o.P.h=num(s.h,3,150,20)}
+  o.view=m.view=='P'?'P':'S';o.len=num(m.len,3,500,30);o.U=num(m.U,1,40,10);o.z0=TERRAIN.some(t=>t[0]==m.z0)?m.z0:.05;o.lvl=num(m.lvl,2,150,10);o.fn=num(m.fn,0,20,0);
+  o.probes={S:[],P:[]};for(const v of'SP')if(Array.isArray(m.probes?.[v]))o.probes[v]=m.probes[v].filter(q=>Array.isArray(q)&&q.length==2&&q.every(Number.isFinite)).slice(0,8);
+  o.ann={S:[],P:[]};for(const v of'SP')if(Array.isArray(m.ann?.[v]))o.ann[v]=m.ann[v].map(readAnn).filter(Boolean).slice(0,200);
+  const e=m.ec||{},b=M.ec;o.ec={vmap:num(e.vmap,10,45,b.vmap),alt:num(e.alt,0,1500,b.alt),dir:Math.round(num(e.dir,-1,11,-1)),shore:num(e.shore,.1,500,b.shore),town:!!e.town,into:num(e.into,0,100,b.into),hdis:num(e.hdis,0,50,0),damp:[0,.05,.08].includes(e.damp)?e.damp:0,qp:num(e.qp,0,5000,0),set:!!e.set};return o}
+function openCase(t){try{const o=readCase(JSON.parse(t));Object.assign(M,o);presets();shape(true);$('dlg').close();toast('Case opened.')}catch(e){toast(e instanceof SyntaxError?'That is not a Wind Pusher file.':e.message)}}
+let dl=null;(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}})();
+/* true once saved; false when this page cannot save files */
+async function saveFile(name,data){if(!dl)return false;try{await dl.save({filename:name,data});return true}catch(e){toast('The file was not saved.');return true}}
+const slug=()=>V().name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'case';
+function copyBox(title,t){show(`<h3>${title}</h3><p>This page cannot save files here. Copy the text below instead.</p><textarea id="cpt" rows="10" readonly></textarea><p><button id="cpb" type="button">Copy</button></p>`);$('cpt').value=t;$('cpb').onclick=async()=>{$('cpt').select();try{await navigator.clipboard.writeText(t);$('cpb').textContent='Copied'}catch(e){$('cpb').textContent='Press Ctrl+C'}}}
+$('bSave').onclick=async()=>{const t=JSON.stringify(file(),null,1);if(!await saveFile(slug()+'.windpusher.json',new Blob([t],{type:'application/json'})))copyBox('Save this case',t)};
+$('bOpen').onclick=()=>{show(`<h3>Open a case</h3><p>Choose a file saved from Wind Pusher, or paste its text. This replaces the current buildings. You can undo it.</p><p><input type="file" id="opf" accept=".json,application/json"></p><textarea id="opt" rows="6" placeholder="Paste a saved case here" aria-label="Saved case text"></textarea><p><button id="opb" type="button">Open pasted text</button></p>`);
+  $('opf').onchange=async e=>{const f=e.target.files[0];if(f&&f.size<1e6)openCase(await f.text());else if(f)toast('That file is too large to be a Wind Pusher case.')};$('opb').onclick=()=>openCase($('opt').value)};
+
+/* ---------- push over time: trace, spectrum, shedding frequency ---------- */
+const TR={t:[],b:[]};                                                          // turnovers; for each building a = push across, b = push along (lattice units)
+function trace(f){TR.t.push(run/turnover());f.b.forEach((q,k)=>{TR.b[k].a.push(q.fy);TR.b[k].b.push(q.fx)});if(TR.t.length>6000){TR.t.splice(0,1500);for(const q of TR.b){q.a.splice(0,1500);q.b.splice(0,1500)}}}
+/* lattice push on the selected building -> kN/m (every coefficient = push / (q x size), so one factor covers both directions) */
+const toKN=()=>qref()/1e3*G.dx/(.5*G.uS**2);
+/* strength of each frequency (cycles per turnover) in the recorded push across the wind; steady = share of the energy near the peak */
+function spectrum(y,w,span,ref=1){const n=y.length;if(n<80||span<25)return null;const N=512,z=new Float64Array(N);let i=0,c=w[0],W=w.reduce((a,b)=>a+b),m=0;
+  for(let k=0;k<N;k++){const t=(k+.5)/N*W;while(c<t&&i<n-1)c+=w[++i];const r=i?clamp((t-(c-w[i]))/w[i],0,1):1;z[k]=i?y[i-1]+(y[i]-y[i-1])*r:y[0];m+=z[k]/N}
+  let v=0;for(let k=0;k<N;k++){z[k]-=m;v+=z[k]**2/N;z[k]*=.5-.5*Math.cos(2*Math.PI*(k+.5)/N)}
+  const lo=2/span,hi=Math.min(1,.4*N/span),P=[],K=220;let tot=0;for(let k=0;k<K;k++){const f=lo+(hi-lo)*k/(K-1),a=2*Math.PI*f*span/N;let s=0,q=0;for(let j=0;j<N;j++){s+=z[j]*Math.sin(a*j);q+=z[j]*Math.cos(a*j)}P.push([f,s*s+q*q]);tot+=s*s+q*q}
+  let b=0;P.forEach((p,k)=>{if(p[1]>P[b][1])b=k});const f=P[b][0],band=Math.max(.15*f,1.5/span);let near=0;for(const p of P)if(Math.abs(p[0]-f)<=band)near+=p[1];return{f,P,rms:Math.sqrt(v),steady:near/tot,cycles:f*span,st:f*ref}}
+const natural=()=>M.fn||46/(plan()?M.P.h:G.h);
+const rhythm=()=>{const y=A.b[V().k].fy;return y.length?spectrum(y,A.w,A.n/turnover(),G.ref/G.R):null};
+const STEADY=.6,hzs=v=>+v.toPrecision(2)>=1?v.toFixed(2):String(+v.toPrecision(2)),regular=r=>r&&r.steady>=STEADY&&r.cycles>=5;
+function pushText(r){if(!settled())return'The rhythm is measured once the flow has settled.';if(!r)return'Measuring the rhythm…';const hz=r.f/(turnover()*dtp()),sc=.5*G.uS**2*(plan()?G.ref:G.w)/G.dx;if(r.rms<.01*sc)return'No shedding found: the push across the wind is almost constant.';
+  if(r.steady>=STEADY&&r.cycles<5)return`A slow swing, seen only ${Math.floor(r.cycles)||'part of one'} time${r.cycles>=2?'s':''} so far. It needs five cycles to count as a rhythm.`;
+  if(r.steady<STEADY)return'No steady rhythm. The push varies, but not at one regular frequency.'+(plan()?'':' That is normal in Section, where the ground stops vortices leaving from both sides in turn.');
+  if(!plan())return`Regular at <b>${hzs(hz)} Hz</b>, one cycle every ${fmt(1/hz)} s.`;const fn=natural(),v=windAt(M.lvl)*fn/hz,near=hz/fn;
+  return`Shedding at <b>${hzs(hz)} Hz</b>, one cycle every ${fmt(1/hz)} s (Strouhal number ${r.st.toFixed(3)}). Natural frequency: ${hzs(fn)} Hz${M.fn?'':', estimated as 46 ÷ height'}. `+(near>.8&&near<1.25?'<b class="bad">These are close, so the building could resonate.</b>':`They would match at a wind speed of about <b>${v.toFixed(0)} m/s</b> at this level.`)}
+function plot(id,h){const c=$(id),w=c.clientWidth;if(!w)return null;if(c.width!=w*D||c.height!=h*D){c.width=w*D;c.height=h*D}const g=c.getContext('2d');g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,w,h);g.font='11px system-ui';return[g,w]}
+function drawPush(){if(!$('push').open||!G)return;const n2=css('--neon2'),n3=css('--neon3'),mut=css('--mut'),line=css('--line'),y=TR.b[V().k]?.[$('pk').value]||[],p=plot('pc1',96);if(!p)return;const[g,w]=p,t=TR.t,n=t.length,t1=n?t[n-1]:1,t0=Math.max(0,t1-40),x=v=>34+(v-t0)/Math.max(8,t1-t0)*(w-38);
+  let i=n-1,lo=0,hi=0;while(i>0&&t[i]>t0)i--;for(let k=i;k<n;k++)if(t[k]>1||t1<2){lo=Math.min(lo,y[k]);hi=Math.max(hi,y[k])}const q=toKN(),pad=Math.max(.2*qref()/1e3*G.ref/q,(hi-lo)*.08);lo-=pad;hi+=pad;const Y=v=>6+(hi-v)/(hi-lo)*74;
+  g.strokeStyle=line;g.fillStyle=mut;g.textAlign='right';g.textBaseline='middle';const st=nice((hi-lo)*q/3);for(let v=Math.ceil(lo*q/st)*st;v<=hi*q;v+=st){const yy=Y(v/q);g.beginPath();g.moveTo(34,yy);g.lineTo(w-4,yy);g.stroke();g.fillText(+v.toPrecision(3),30,yy)}
+  if(t0<SETTLE){g.fillStyle='color-mix(in srgb,'+mut+' 16%,transparent)';g.fillRect(34,6,Math.max(0,Math.min(w-4,x(SETTLE))-34),74)}
+  g.strokeStyle=n3;g.lineWidth=1.6;g.beginPath();for(let k=i;k<n;k++){const yy=clamp(Y(y[k]),4,82);k==i?g.moveTo(Math.max(34,x(t[k])),yy):g.lineTo(Math.max(34,x(t[k])),yy)}g.stroke();g.fillStyle=mut;g.textAlign='left';g.fillText('kN/m',36,90);g.textAlign='right';const s=turnover()*dtp();g.fillText('last '+fmt((t1-t0)*s)+' s of wind',w-4,90)}
+let rh=null;
+function drawSpectrum(){if(!$('push').open||!G)return;rh=rhythm();const h=pushText(rh);if($('ptx').dataset.h!=h){$('ptx').dataset.h=h;$('ptx').innerHTML=h}$('fnr').hidden=!plan();const on=!!rh&&settled();$('pc2').hidden=!on;if(!on)return;
+  const p=plot('pc2',84);if(!p)return;const[g,w]=p,k=1/(turnover()*dtp()),fn=natural(),P=rh.P,a=P[0][0]*k,b=Math.max(P.at(-1)[0]*k,plan()?Math.min(fn*1.4,P[0][0]*k*400):0),x=f=>6+Math.log(f/a)/Math.log(b/a)*(w-12),mx=Math.max(...P.map(q=>q[1])),mut=css('--mut');
+  g.strokeStyle=css('--neon2');g.lineWidth=1.6;g.beginPath();P.forEach((q,i)=>{const yy=66-54*Math.sqrt(q[1]/mx);i?g.lineTo(x(q[0]*k),yy):g.moveTo(x(q[0]*k),yy)});g.stroke();g.strokeStyle=css('--line');g.beginPath();g.moveTo(6,66);g.lineTo(w-6,66);g.stroke();
+  const mark=(f,s,c,yy)=>{if(f<a||f>b)return;const X=x(f);g.strokeStyle=c;g.setLineDash([3,3]);g.beginPath();g.moveTo(X,8);g.lineTo(X,66);g.stroke();g.setLineDash([]);g.fillStyle=css('--ink');const r=X>w*.6;g.textAlign=r?'right':'left';g.textBaseline='middle';g.fillText(s,X+(r?-4:4),yy)};
+  if(regular(rh))mark(rh.f*k,'shedding',css('--neon3'),12);if(plan())mark(fn,'natural',css('--ink'),regular(rh)&&Math.abs(x(fn)-x(rh.f*k))<70?26:12);
+  g.fillStyle=mut;g.textBaseline='middle';g.textAlign='left';g.fillText(hzs(a)+' Hz',6,76);g.textAlign='right';g.fillText(hzs(b)+' Hz',w-6,76);g.textAlign='center';g.fillText('strength at each frequency',w/2,76)}
+$('pk').onchange=drawPush;$('push').ontoggle=()=>{drawPush();drawSpectrum()};$('fn').onchange=e=>{M.fn=clamp(+e.target.value||0,0,20);fields();drawSpectrum()};
+
+/* ---------- Eurocode comparison ---------- */
+function code(){const p=cur().p,b=bounds(p),rect=p.length==4&&p.every(q=>(Math.abs(q[0]-b.x0)<.01||Math.abs(q[0]-b.x1)<.01)&&(Math.abs(q[1]-b.y0)<.01||Math.abs(q[1]-b.y1)<.01));
+  if(!rect)return{why:'No code value: this version covers rectangular buildings with flat roofs only.'};if(!plan()&&b.y0>.01)return{why:'No code value: the building is raised off the ground.'};if(plan()&&V().turn%90)return{why:'No code value: turn the building so the wind meets a face square on (0°, 90°, 180° or 270°).'};
+  const B=plan()?G.h:M.len,d=G.w,h=plan()?M.P.h:G.h,r=EC.run(M.ec,B,d,h);if(!r.ok)return{why:'No code value: the building is more than five times as tall as it is deep.'};
+  const rows=plan()?[['Push along wind',r.cf,0,B]]:[['Push along wind',r.cf,0,h],['Uplift',-r.roof,1,d],['Overturning',r.cf/2-r.roofM*(d/h)**2,2,h*h]];return{r,B,d,h,rows}}
+/* average pressure coefficient on each wall, with the code's value beside it */
+function faceCp(r){return A.n?G.L.w.map((w,i)=>{if(w.k!=V().k)return null;const n=-(A.face[2*i]*w.n[0]+A.face[2*i+1]*w.n[1])/A.n/w.l/(.5*G.uS**2),t=w.n[0]<-.9?['windward',r.wall.D]:w.n[0]>.9?['leeward',r.wall.E]:plan()?['side',r.wall.side]:['roof',r.roof];return{i:w.j,g:i,n,name:t[0],c:t[1]}}).filter(o=>o&&G.L.used[o.g]):[]}
+let ecShown='';
+function ecTable(){if(!$('eur').open)return;const c=code();let h='';if(c.why)h='<p class="note">'+c.why+'</p>';else{const l=A.n?loads():null,q=c.r.q/1e3,dif=(a,b)=>Math.abs(b)<.02?'–':sgn(100*(a/b-1),0)+'%';
+    h='<table><tr><th>'+(plan()?'Per metre of height':'Per metre of length')+'</th><th>Code</th><th>Simulation</th><th>Difference</th></tr>'+c.rows.map(([n,k,i,s])=>`<tr><td>${n}<small>${i==2?'kNm/m':'kN/m'}</small></td><td>${fmt(k*q*s)}</td><td>${l?fmt(l[i].c*q*s):'…'}</td><td>${l&&done()>=1?dif(l[i].c,k):'…'}</td></tr>`).join('')+'</table>';
+    if(l)h+='<table><tr><th>Pressure coefficient</th><th>Code</th><th>Simulation</th></tr>'+faceCp(c.r).map(o=>`<tr><td>Face ${o.i+1}<small>${o.name}</small></td><td>${sgn(o.c,2)}</td><td>${sgn(o.n,2)}</td></tr>`).join('')+'</table>';
+    h+=`<p class="note">Both columns use the code’s design pressure, <b>${q.toFixed(2)} kN/m²</b>, so only the shape effect differs. Indicative only: 2D flow usually gives more than the code, which is for real buildings with ends.${many()?' <b>The code value is for this building standing alone</b>, so the difference includes the effect of its neighbours.':''}${M.ec.set?'':' <b>Site values are examples until you enter yours.</b>'}</p>`}
+  if(h!=ecShown){ecShown=h;$('etab').innerHTML=h}}
+$('eur').ontoggle=ecTable;
+const DIRN=['0° (N)','30°','60°','90° (E)','120°','150°','180° (S)','210°','240°','270° (W)','300°','330°'];
+const ecSteps=c=>{const e=M.ec,r=c.r,o=[];if(!(e.qp>0))o.push(['Altitude factor',r.calt.toFixed(3),'NA.2.5'],['Directional factor',r.cdir.toFixed(2),'Table NA.1'],['Basic wind speed',r.vb.toFixed(1)+' m/s','4.2'],['Exposure factor',r.ce.toFixed(2),'Figure NA.7'],['Town correction',r.ceT.toFixed(2),'Figure NA.8']);
+  o.push(['Peak velocity pressure',(r.qp/1e3).toFixed(2)+' kN/m²',e.qp>0?'entered':'NA.2.17'],['Size factor, zone '+r.zone,r.cs.toFixed(2),'Table NA.3'],['Dynamic factor',r.cd.toFixed(2),e.damp?'SCI P394 Table 5.2':'not dynamic'],['Design pressure',(r.q/1e3).toFixed(2)+' kN/m²',''],['Net pressure coefficient',r.net.toFixed(2),'NA.2.27'],['Factor for walls not peaking together',r.corr.toFixed(2),'7.2.2 (3)'],['Overall push on the building',(r.F/1e3).toFixed(0)+' kN','5.3']);return o};
+$('bSite').onclick=()=>{const e=M.ec,num=(k,n,u,a,b,s)=>`<label class="row"><span>${n}</span><input type="number" id="e_${k}" min="${a}" max="${b}" step="${s}" value="${k=='len'?plan()?M.P.h:M.len:e[k]}"><i>${u}</i></label>`;
+  show(`<h3>Site for the Eurocode</h3><p>BS EN 1991-1-4:2005+A1:2010 with its UK National Annex. Read the map wind speed from Figure NA.1. These values affect only the Eurocode column.</p><div class="form">
+${num('vmap','Map wind speed','m/s',10,45,.1)}${num('alt','Site altitude','m',0,1500,1)}<label class="row w"><span>Wind direction</span><select id="e_dir"><option value="-1">All directions</option>${DIRN.map((d,i)=>`<option value="${i}">From ${d}</option>`).join('')}</select></label>${num('shore','Distance to the shore','km',.1,500,.1)}
+<label class="row w"><span>Terrain</span><select id="e_town"><option value="0">Country</option><option value="1">Town</option></select></label>${num('into','Distance inside town','km',0,100,.1)}${num('hdis','Displacement height (sheltering buildings)','m',0,50,.5)}
+${num('len',plan()?'Building height':'Building length across the wind','m',3,500,.5)}<label class="row w"><span>Structure</span><select id="e_damp"><option value="0">Not dynamic (factor 1.0)</option><option value="0.05">Steel frame</option><option value="0.08">Composite or concrete core</option></select></label>${num('qp','Or enter peak pressure directly (0 = calculate)','Pa',0,5000,1)}</div><div id="e_out"></div><p>Hills, neighbouring buildings and openings in the walls are not covered. Zones on the roof and side walls are averaged along the wind.</p>`);
+  $('e_dir').value=e.dir;$('e_town').value=+e.town;$('e_damp').value=e.damp;const upd=()=>{const v=(k,a,b)=>{const x=$('e_'+k).value;return x!==''&&Number.isFinite(+x)?clamp(+x,a,b):null},E={vmap:[10,45],alt:[0,1500],shore:[.1,500],into:[0,100],hdis:[0,50],qp:[0,5000]};for(const k in E)e[k]=v(k,...E[k])??e[k];const L=v('len',3,500);if(L!=null)plan()?M.P.h=Math.min(150,L):M.len=L;
+    e.dir=+$('e_dir').value;e.town=$('e_town').value=='1';e.damp=+$('e_damp').value;e.set=true;$('e_into').disabled=$('e_hdis').disabled=!e.town;out();fields();ecTable()};
+  const out=()=>{const c=code();$('e_out').innerHTML=c.why?'<p>'+c.why+'</p>':'<table><tr><th>Step</th><th style="text-align:right">Value</th><th>Source</th></tr>'+ecSteps(c).map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td>${r[2]}</td></tr>`).join('')+'</table>'};$('dlgB').querySelectorAll('input,select').forEach(i=>i.oninput=upd);$('e_into').disabled=$('e_hdis').disabled=!e.town;out();$('dlg').onclose=()=>{$('dlg').onclose=null;commit()}};
+
+/* ---------- parameter sweeps ---------- */
+const SWEEP={S:{h:['Height','m',3,150],w:['Width','m',.5,150],p:['Roof pitch','°',0,60],z:['Ground roughness','',0,0]},P:{t:['Turn of the building','°',0,359],h:['Size across','m',3,150],w:['Size along','m',.5,150]}};
+function sweepForm(){const o=SWEEP[M.view];$('sk').replaceChildren(...Object.entries(o).map(([k,v])=>new Option(v[0],k)));sweepRange()}
+function sweepRange(){const k=$('sk').value,[a,b]=span(),r={h:[b*.6,b*1.6],w:[a*.6,a*1.6],p:[0,45],t:[0,90],z:[0,0]}[k];$('sf').value=near(r[0]);$('st').value=near(r[1]);$('sr').hidden=k=='z'}
+$('sk').onchange=sweepRange;
+function sweepSet(k,v){const b=span();if(k=='h')scale(1,v/b[1]);else if(k=='w')scale(v/b[0],1);else if(k=='t')V().turn=((Math.round(v)%360)+360)%360;else if(k=='z')M.z0=v;
+  else{const w=b[0],p=cur().p,e=Math.min(...p.filter(q=>q[1]>.01).map(q=>q[1]));const g=bounds(p),x=(g.x0+g.x1)/2;V().b=V().b.map((o,k)=>k==V().k?{o:0,p:(v<.5?box(w,e):[[-w/2,0],[w/2,0],[w/2,e],[0,e+w/2*Math.tan(v*Math.PI/180)],[-w/2,e]]).map(q=>[q[0]+x,q[1]])}:o)}V().name=SWEEP[M.view][k][0]+' '+(k=='z'?v+' m':+v.toFixed(1)+SWEEP[M.view][k][1])}
+$('sgo').onclick=()=>{if(sw?.on){sweepEnd('Sweep stopped.');return}const k=$('sk').value,L=SWEEP[M.view][k],n=clamp(Math.round(+$('sn').value)||5,2,12),a=clamp(+$('sf').value,L[2],L[3]),b=clamp(+$('st').value,L[2],L[3]);if(k=='p'&&cur().o){toast('A round building has no roof pitch. Sweep its height or width instead.');return}if(k!='z'&&!(b>a)){toast('Make “To” larger than “From”.');return}
+  sw={on:true,k,view:M.view,name:L[0],u:L[1],base:describe(),U:M.U,vals:k=='z'?TERRAIN.map(t=>t[0]):Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1)),rows:[],keep:snapM(),show:0};$('tools').inert=true;setTool('V');setPlay(true);sweepNext()};
+function sweepNext(){Object.assign(M,JSON.parse(sw.keep));sweepSet(sw.k,sw.vals[sw.rows.length]);shape(true);sweepDraw()}
+function sweepTick(){if(!sw?.on)return;if(done()>=1){const l=loads(),q=qref()/1e3,r=rhythm();if(!l)return;const b=span();sw.rows.push({v:sw.k=='z'?sw.vals[sw.rows.length]:sw.k=='h'?b[1]:sw.k=='w'?b[0]:sw.vals[sw.rows.length],l:l.map(o=>({n:o.n,u:o.u,a:o.c*q*o.size,pm:o.pm*q*o.size,pk:o.pk*q*o.size,c:o.c})),f:regular(r)?r.f/(turnover()*dtp()):null});
+    if(sw.rows.length==sw.vals.length){sweepEnd('Sweep finished. Your building is back as it was.');return}sweepNext()}sweepProgress()}
+function sweepEnd(s){sw.on=false;$('tools').inert=false;Object.assign(M,JSON.parse(sw.keep));shape(true);sweepDraw();toast(s)}
+const sweepProgress=()=>{$('sp').hidden=!sw?.on;if(sw?.on)$('sp').textContent=`Case ${sw.rows.length+1} of ${sw.vals.length}, ${Math.floor(100*(run/turnover())/(SETTLE+ENOUGH))}%. Editing is off until it ends.`;$('sgo').textContent=sw?.on?'Stop':'Run sweep'};
+const svName=v=>sw.k=='z'?TERRAIN.find(t=>t[0]==v)[1]:(+v.toFixed(1))+(sw.u=='°'?'':' ')+sw.u;
+/* load against the parameter, with its ± range */
+function sweepChart(i,w=290,h=170,ink='var(--ink)',mut='var(--mut)',line='var(--line)',c='var(--neon3)'){const r=sw.rows,z=sw.k=='z',xs=r.map((o,j)=>z?j:o.v),v=r.map(o=>o.l[i]),lo0=Math.min(0,...v.map(o=>o.a-o.pm)),hi0=Math.max(0,...v.map(o=>o.a+o.pm)),st=nice((hi0-lo0||1)/4),lo=Math.floor(lo0/st)*st,hi=Math.ceil(hi0/st)*st||st,x0=xs[0],x1=xs.at(-1)==x0?x0+1:xs.at(-1),X=x=>44+(x-x0)/(x1-x0)*(w-62),Y=y=>10+(hi-y)/(hi-lo)*(h-46);let g='';
+  for(let y=lo;y<=hi+st/2;y+=st)g+=`<path d="M40 ${Y(y).toFixed(1)}H${w-6}" stroke="${line}"/><text x="36" y="${(Y(y)+4).toFixed(1)}" text-anchor="end">${+y.toPrecision(4)}</text>`;const every=Math.ceil(r.length/6);
+  xs.forEach((x,j)=>{if(j%every==0||j==xs.length-1&&j%every>every/2)g+=`<text x="${X(x).toFixed(1)}" y="${h-20}" text-anchor="middle">${z?'z'+(j+1):+r[j].v.toFixed(1)}</text>`});
+  g+=`<path d="${xs.map((x,j)=>(j?'L':'M')+X(x).toFixed(1)+' '+Y(v[j].a).toFixed(1)).join('')}" fill="none" stroke="${c}" stroke-width="2"/>`+xs.map((x,j)=>`<g><title>${svName(r[j].v)}: ${fmt(v[j].a)} ± ${fmt(v[j].pm)} ${v[j].u}</title><path d="M${X(x).toFixed(1)} ${Y(v[j].a-v[j].pm).toFixed(1)}V${Y(v[j].a+v[j].pm).toFixed(1)}" stroke="${ink}" stroke-width="1.5"/><circle cx="${X(x).toFixed(1)}" cy="${Y(v[j].a).toFixed(1)}" r="4" fill="${c}"/><circle cx="${X(x).toFixed(1)}" cy="${Y(v[j].a).toFixed(1)}" r="12" fill="transparent"/></g>`).join('');
+  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" font-family="system-ui,sans-serif" font-size="11" fill="${mut}" role="img" aria-label="${v[0].n} against ${sw.name}">${g}<text x="${w/2}" y="${h-5}" text-anchor="middle">${z?'Ground, smoothest to roughest':sw.name+', '+sw.u}</text></svg>`}
+function sweepDraw(){sweepProgress();const e=$('sout'),r=sw?.rows;if(!r?.length){e.innerHTML='';return}const i=Math.min(sw.show,r[0].l.length-1);
+  e.innerHTML=`<label class="col">Load shown<select id="ss">${r[0].l.map((o,j)=>`<option value="${j}"${j==i?' selected':''}>${o.n}, ${o.u}</option>`).join('')}</select></label>${r.length>1?sweepChart(i):''}<div class="scr"><table><tr><th>${sw.name}</th><th>Average</th><th>Peak</th><th>Coef.</th></tr>${r.map(o=>`<tr><td>${svName(o.v)}</td><td>${fmt(o.l[i].a)}<small>± ${fmt(o.l[i].pm)}</small></td><td>${fmt(o.l[i].pk)}</td><td>${sgn(o.l[i].c,2)}</td></tr>`).join('')}</table></div><p class="note">${sw.view=='P'?'Plan':'Section'}, ${sw.U} m/s. Started from: ${sw.base}.</p>${sw.on?'':'<button id="scsv" type="button">Export CSV</button>'}`;
+  $('ss').onchange=x=>{sw.show=+x.target.value;sweepDraw()};if(!sw.on)$('scsv').onclick=async()=>{const q=s=>'"'+String(s).replace(/"/g,'""')+'"',t=[[sw.name+(sw.u?' ('+sw.u+')':' (m)'),...r[0].l.flatMap(o=>[o.n+' average ('+o.u+')',o.n+' plus or minus',o.n+' peak',o.n+' coefficient']),'Shedding frequency (Hz)'].map(q).join(','),...r.map(o=>[o.v,...o.l.flatMap(a=>[a.a,a.pm,a.pk,a.c].map(v=>+v.toPrecision(5))),o.f==null?'':+o.f.toPrecision(4)].join(','))].join('\r\n');if(!await saveFile('wind-sweep.csv',new Blob([t],{type:'text/csv'})))copyBox('Export the sweep',t)}}
+
+/* ---------- report: A4 calculation sheets, carried over from Frame Pusher ----------
+   One draw list per sheet (mm, from the top left) feeds the on-screen preview (SVG) and the PDF writer, so the download is
+   what the preview shows. The PDF uses the standard Helvetica and Symbol fonts; the widths below are Adobe's metrics. */
+const RP={win:null,doc:null,t:0,st:null,pages:[],zoom:'fit',was:false};
+const PW_H=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,0,556,0,222,556,333,1000,556,556,333,1000,667,333,1000,0,611,0,0,222,222,333,333,350,556,1000,333,1000,500,333,944,0,500,500,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500],
+  PW_B=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,0,556,0,278,556,500,1000,556,556,333,1000,667,333,1000,0,611,0,0,278,278,500,500,350,556,1000,333,1000,556,333,944,0,500,556,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556],
+  PW_U={8211:150,8212:151,8216:145,8217:146,8220:147,8221:148,8226:149,8230:133,8364:128,8482:153},PW_S={931:[83,592],945:[97,631],949:[101,439],957:[110,521],961:[114,549],964:[116,439],8722:[45,549],8776:[187,549],8804:[163,549],8805:[179,549]},RPK=.3527778;
+function rpRuns(s,f0){const o=[];let cur=null;for(const ch of String(s)){const cp=ch.codePointAt(0);let f=f0,c=63,w;if(cp>=32&&cp<=126||cp>=160&&cp<=255)c=cp;else if(PW_U[cp])c=PW_U[cp];else if(PW_S[cp]){f='S';[c,w]=PW_S[cp]}w??=(f0=='B'?PW_B:PW_H)[c-32]||556;if(!cur||cur.f!=f)o.push(cur={f,c:[],w:0});cur.c.push(c);cur.w+=w}return o}
+const rpW=(s,pt,f)=>rpRuns(s,f||'H').reduce((t,r)=>t+r.w,0)*pt/1000*RPK;
+const RPG={W:210,H:297,X0:12,X1:198,XR:28,XO:166,HT:10,HH:27,BT:39,BB:280,MX:31,MW:132};
+const rpL=(g,x1,y1,x2,y2,w=.2,c='#000',d)=>g.it.push({t:'l',x1,y1,x2,y2,w,c,d}),rpP=(g,pts,o)=>g.it.push({t:'p',pts,...o}),rpR=(g,x,y,w,h,o)=>rpP(g,[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],{cl:1,...o}),rpT=(g,x,y,s,pt,o={})=>{if(s!==''&&s!=null)g.it.push({t:'t',x,y,s:String(s),pt,f:o.f||'H',a:o.a||'l',c:o.c||'#000'})};
+const rpArrow=(g,x0,y0,x1,y1,c,w=.35,h=2.2)=>{const l=Math.hypot(x1-x0,y1-y0)||1,a=(x1-x0)/l,b=(y1-y0)/l;rpL(g,x0,y0,x1-a*h*.7,y1-b*h*.7,w,c);rpP(g,[[x1,y1],[x1-a*h-b*h*.38,y1-b*h+a*h*.38],[x1-a*h+b*h*.38,y1-b*h-a*h*.38]],{cl:1,fill:c})};
+function rpWrap(s,pt,w,f){const o=[];for(const par of String(s).split('\n')){let l='';for(const wd of par.split(/\s+/)){if(!wd)continue;const t=l?l+' '+wd:wd;if(rpW(t,pt,f)<=w||!l)l=t;else{o.push(l);l=wd}}o.push(l)}return o}
+const rpTrim=(s,pt,w,f)=>{s=String(s||'');while(s.length>1&&rpW(s,pt,f)>w)s=s.slice(0,-2)+'…';return s},rpEsc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'),plain=s=>String(s).replace(/<[^>]*>/g,'').replace(/&amp;/g,'&');
+const rpF=(v,d)=>{const s=Math.abs(v).toFixed(d);return(v<0&&+s?'−':'')+s};
+function rpSVG(pg,w){const n=v=>v.toFixed(2);return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 297" width="${w}" height="${w*297/210}" style="background:#fff"><rect width="210" height="297" fill="#fff"/>`+pg.it.map(o=>{const da=o.d?` stroke-dasharray="${o.d.join(' ')}"`:'';
+  return o.t=='l'?`<line x1="${n(o.x1)}" y1="${n(o.y1)}" x2="${n(o.x2)}" y2="${n(o.y2)}" stroke="${o.c}" stroke-width="${o.w}"${da}/>`:o.t=='p'?`<path d="${o.pts.map((p,i)=>(i?'L':'M')+n(p[0])+' '+n(p[1])).join('')}${o.cl?'Z':''}" fill="${o.fill||'none'}" stroke="${o.st||'none'}" stroke-width="${o.w||.2}" stroke-linejoin="round"${da}/>`:o.t=='i'?`<image x="${n(o.x)}" y="${n(o.y)}" width="${n(o.w)}" height="${n(o.h)}" preserveAspectRatio="none" href="${o.src}"/>`
+  :`<text x="${n(o.x)}" y="${n(o.y)}" font-size="${(o.pt*RPK).toFixed(3)}" font-family="Helvetica,Arial,'Liberation Sans',sans-serif"${o.f=='B'?' font-weight="bold"':o.f=='I'?' font-style="italic"':''} text-anchor="${o.a=='c'?'middle':o.a=='r'?'end':'start'}" fill="${o.c}" textLength="${n(rpW(o.s,o.pt,o.f))}" lengthAdjust="spacingAndGlyphs" xml:space="preserve">${rpEsc(o.s)}</text>`}).join('')+'</svg>'}
+function rpPDF(pages,info){const K=72/25.4,H=297*K,n=v=>(+v.toFixed(3)).toString(),X=x=>n(x*K),Y=y=>n(H-y*K),col=c=>{const v=parseInt((c.length==4?c.slice(1).replace(/./g,'$&$&'):c.slice(1)),16);return[v>>16,v>>8&255,v&255].map(q=>n(q/255)).join(' ')},esc=l=>l.map(c=>c==40||c==41||c==92?'\\'+String.fromCharCode(c):c<32||c>126?'\\'+c.toString(8).padStart(3,'0'):String.fromCharCode(c)).join('');
+  const FN={H:'/F1',B:'/F2',S:'/F3',I:'/F4'},ims=[],dash=d=>'['+(d||[]).map(v=>n(v*K)).join(' ')+'] 0 d ';
+  const streams=pages.map(pg=>'1 j 0 J\n'+pg.it.map(e=>{
+    if(e.t=='l')return col(e.c)+' RG '+n(e.w*K)+' w '+dash(e.d)+X(e.x1)+' '+Y(e.y1)+' m '+X(e.x2)+' '+Y(e.y2)+' l S';
+    if(e.t=='p')return!e.fill&&!e.st?'':(e.fill?col(e.fill)+' rg ':'')+(e.st?col(e.st)+' RG '+n((e.w||.2)*K)+' w '+dash(e.d):'')+e.pts.map((p,i)=>X(p[0])+' '+Y(p[1])+(i?' l':' m')).join(' ')+(e.cl?' h ':' ')+(e.fill&&e.st?'B':e.fill?'f':'S');
+    if(e.t=='i'){let i=ims.findIndex(q=>q.src==e.src);if(i<0)i=ims.push(e)-1;return`q ${n(e.w*K)} 0 0 ${n(e.h*K)} ${X(e.x)} ${Y(e.y+e.h)} cm /Im${i} Do Q`}
+    const r=rpRuns(e.s,e.f=='I'?'H':e.f),tw=r.reduce((t,q)=>t+q.w,0)*e.pt/1000*RPK;let x=e.a=='c'?e.x-tw/2:e.a=='r'?e.x-tw:e.x;return col(e.c)+' rg BT'+r.map(q=>{const s=` ${FN[q.f=='S'?'S':e.f]} ${n(e.pt)} Tf 1 0 0 1 ${X(x)} ${Y(e.y)} Tm (${esc(q.c)}) Tj`;x+=q.w*e.pt/1000*RPK;return s}).join('')+' ET'}).join('\n'));
+  const objs=[],add=s=>objs.push(s);add('<< /Type /Catalog /Pages 2 0 R >>');add('');const f=['Helvetica','Helvetica-Bold','Symbol','Helvetica-Oblique'].map(q=>add(`<< /Type /Font /Subtype /Type1 /BaseFont /${q}${q=='Symbol'?'':' /Encoding /WinAnsiEncoding'} >>`));
+  const im=ims.map(e=>{const b=atob(e.src.split(',')[1]);return add(`<< /Type /XObject /Subtype /Image /Width ${e.pw} /Height ${e.ph} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${b.length} >>\nstream\n${b}\nendstream`)}),ps=v=>'('+esc(rpRuns(v||'','H').flatMap(r=>r.f=='S'?r.c.map(()=>63):r.c))+')';
+  const inf=add(`<< /Title ${ps(info.title)} /Author ${ps(info.author)} /Subject ${ps(info.subject)} /Creator (Wind Pusher v${VER}) /Producer (Wind Pusher report writer) /CreationDate (D:${new Date().toISOString().replace(/[-:T]/g,'').slice(0,14)}Z) >>`);
+  const res=`<< /Font << ${f.map((q,i)=>`/F${i+1} ${q} 0 R`).join(' ')} >> /XObject << ${im.map((q,i)=>`/Im${i} ${q} 0 R`).join(' ')} >> >>`,kids=streams.map(s=>{const c=add(`<< /Length ${s.length} >>\nstream\n${s}\nendstream`);return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(210*K)} ${n(H)}] /Resources ${res} /Contents ${c} 0 R >>`)});
+  objs[1]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;const parts=['%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'],off=[];let len=parts[0].length;objs.forEach((s,i)=>{off.push(len);const q=`${i+1} 0 obj\n${s}\nendobj\n`;parts.push(q);len+=q.length});
+  parts.push(`xref\n0 ${objs.length+1}\n0000000000 65535 f \n${off.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size ${objs.length+1} /Root 1 0 R /Info ${inf} 0 R >>\nstartxref\n${len}\n%%EOF\n`);const out=parts.join(''),b=new Uint8Array(out.length);for(let i=0;i<out.length;i++)b[i]=out.charCodeAt(i)&255;return b}
+
+/* the view as a picture: light theme, framed on the buildings, whatever the screen shows */
+let quiet=false;
+function picture(map,avg,w,h,mono){const R=document.documentElement,t=R.dataset.theme,k=[cF,cU,W,H,D,S,ox,oy,M.map,M.avg,tool,lut],on=['oD','oL','oA'].map(i=>[$(i),$(i).checked]),mk=()=>{const c=document.createElement('canvas');c.width=w*2;c.height=h*2;return c},a=mk(),b=mk(),o=mk();quiet=true;
+  try{cF=a.getContext('2d');cU=b.getContext('2d');W=w;H=h;D=2;for(const c of[cF,cU])c.setTransform(2,0,0,2,0,0);R.dataset.theme='light';M.map=map;M.avg=avg;tool='-';for(const[e]of on)e.checked=false;lut=ramp(false,map,mono);fit();paint();drawField();drawUI();const g=o.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.drawImage(a,0,0);g.drawImage(b,0,0);if(mono){const m=g.getImageData(0,0,o.width,o.height),d=m.data;for(let i=0;i<d.length;i+=4)d[i]=d[i+1]=d[i+2]=.299*d[i]+.587*d[i+1]+.114*d[i+2];g.putImageData(m,0,0)}return{src:o.toDataURL('image/jpeg',.88),pw:o.width,ph:o.height}}
+  finally{[cF,cU,W,H,D,S,ox,oy,M.map,M.avg,tool,lut]=k;for(const[e,v]of on)e.checked=v;if(t)R.dataset.theme=t;else delete R.dataset.theme;paint();quiet=false;dirty=true}}
+
+/* ---- figures: {h, draw(page, top)} ---- */
+const rpCol=o=>o.mono?{a:'#000000',b:'#555555',m:'#222222',f:'#e8e8e8'}:{a:'#c026d3',b:'#0891b2',m:'#2a1b52',f:'#efe7fb'};
+function rpGeom(o,hM,kind){const G0=RPG,C=rpCol(o),b=bounds(every().map(T)),y0=plan()?b.y0:0,pad={l:26,r:22,t:kind=='load'?14:9,b:11},s=Math.min((G0.MW-pad.l-pad.r)/(b.x1-b.x0),(hM-pad.t-pad.b)/(b.y1-y0)),h=Math.max(38,(b.y1-y0)*s+pad.t+pad.b);
+  return{h,draw(pg,y){const cx=G0.MX+pad.l+(G0.MW-pad.l-pad.r)/2,by=y+h-pad.b,P=q=>[cx+(q[0]-(b.x0+b.x1)/2)*s,by-(q[1]-y0)*s],xs=G0.MX;
+    if(!plan()){rpL(pg,xs,by,xs+G0.MW,by,.35,C.m);for(let x=xs+2;x<xs+G0.MW;x+=3)rpL(pg,x,by,x-1.6,by+1.6,.1,'#777777')}
+    const top=P([0,b.y1])[1];for(let i=0;i<4;i++){const yy=by-(i+.6)/4*Math.max(14,by-top),l=plan()?11:11*Math.min(1,law((by-yy)/s)/law(Math.max(14,by-top)/s));rpArrow(pg,xs+1,yy,xs+1+l,yy,C.b,.25,1.6)}rpT(pg,xs+1,by-Math.max(14,by-top)-1.5,'Wind',6.2,{c:C.b,f:'B'});
+    V().b.forEach((q,k)=>{const g=geo(k),pts=q.p.map(p=>P(T(p)));rpP(pg,pts,{cl:1,fill:C.f,st:C.m,w:.35});const m=P([(g.b.x0+g.b.x1)/2,(g.b.y0+g.b.y1)/2]);if(kind=='load'&&A.n){const l=loads(k),Q=qref(g.h)/1e3;if(l){const u=l[0].c*Q*l[0].size,v=l[1].c*Q*l[1].size,big=o.big||1,z=15/big,x1=m[0]+u*z,y1=m[1]-v*z;rpArrow(pg,m[0],m[1],x1,y1,C.a,.6,2.8);rpT(pg,x1+(u<0?-1.5:1.5),y1-1.2,(many()?letter(k)+': ':'')+rpF(Math.hypot(u,v),o.dp)+' kN/m',6.6,{f:'B',c:C.a,a:u<0?'r':'l'})}}
+      else if(many())rpT(pg,m[0],m[1]+1.2,letter(k),9,{f:'B',a:'c'});
+      if(kind!='load'){const a=P([g.b.x0,g.b.y0]),e=P([g.b.x1,g.b.y1]);rpT(pg,(a[0]+e[0])/2,(plan()?a[1]:by)+(plan()?3.4:4.2),(g.b.x1-g.b.x0).toFixed(1),6.4,{a:'c'});rpT(pg,e[0]+1.4,(e[1]+(plan()?a[1]:by))/2+1,(plan()?g.h:g.b.y1).toFixed(1),6.4)}});
+    if(kind!='load')G.L.w.forEach((w,i)=>{if(!G.L.used[i]||many()&&w.k!=V().k||w.l*G.dx*s<4)return;const p=P([G.x0+(w.a[0]+w.b[0])/2*G.dx,G.y0+(w.a[1]+w.b[1])/2*G.dx]);rpT(pg,p[0]-w.n[0]*2.4,p[1]+w.n[1]*2.4+.8,w.j+1,5.6,{a:'c',c:'#666666'})})}}}
+function rpPic(o,hM,map){const h=hM-7,p=picture(map,!!(M.avg||done()>=1)&&A.n>0,Math.round(RPG.MW*6.4),Math.round(h*6.4),o.mono),m=map=='speed'?vmax():pmax();
+  return{h:hM,draw(pg,y){pg.it.push({t:'i',x:RPG.MX,y,w:RPG.MW,h,...p});rpR(pg,RPG.MX,y,RPG.MW,h,{st:'#777777',w:.15});const l=ramp(false,map,o.mono),x=RPG.MX+44,n=40;for(let i=0;i<n;i++){const j=4*Math.round((i+.5)/n*255),v=[l[j],l[j+1],l[j+2]],g=Math.round(.299*v[0]+.587*v[1]+.114*v[2]),c='#'+(o.mono?[g,g,g]:v).map(q=>q.toString(16).padStart(2,'0')).join('');rpR(pg,x+i,y+h+2,1.05,2.4,{fill:c})}rpT(pg,x-1.5,y+h+4.1,(map=='speed'?'0':'−'+m.toFixed(0)+' (pull)'),6.2,{a:'r'});rpT(pg,x+n+1.5,y+h+4.1,map=='speed'?m.toFixed(0)+' m/s':'+'+m.toFixed(0)+' Pa (push)',6.2)}}}
+/* a line chart. q: pts [[x, y, ±]], xt / yt axis titles, marks [[x, text]], log = logarithmic x, dots, names = x labels, y0 = no y numbers */
+function rpChart(o,h,q){const C=rpCol(o);return{h,draw(pg,top){const x0=RPG.MX+14,w=RPG.MW-20,y0=top+4,hh=h-14,xs=q.pts.map(p=>p[0]),lo0=Math.min(q.zero===false?1e99:0,...q.pts.map(p=>p[1]-(p[2]||0))),hi0=Math.max(q.zero===false?-1e99:0,...q.pts.map(p=>p[1]+(p[2]||0))),st=nice((hi0-lo0||1)/4),lo=Math.floor(lo0/st+1e-9)*st,hi=Math.ceil(hi0/st-1e-9)*st||st,f=q.log?Math.log:v=>v,a=f(Math.min(...xs)),b=f(Math.max(...xs,...(q.marks||[]).map(m=>m[0]))),X=v=>x0+(f(v)-a)/(b-a||1)*w,Y=v=>y0+(hi-v)/(hi-lo)*hh;
+  for(let v=lo;v<=hi+st/2;v+=st){rpL(pg,x0,Y(v),x0+w,Y(v),.08,'#b5b5b5');if(!q.y0)rpT(pg,x0-1.5,Y(v)+.8,rpF(+v.toPrecision(6),Math.max(0,-Math.floor(Math.log10(st)+1e-9))),6,{a:'r'})}rpL(pg,x0,y0,x0,y0+hh,.2);rpL(pg,x0,y0+hh,x0+w,y0+hh,.2);
+  if(q.names)q.pts.forEach((p,i)=>rpT(pg,X(p[0]),y0+hh+3.2,q.names[i],6,{a:'c'}));else{const l=q.log?[1,2,5].flatMap(m=>lens(8,k=>m*10**Math.round(-5+7*k))).filter(v=>f(v)>=a&&f(v)<=b):(s=>{const r=[];for(let v=Math.ceil(a/s)*s;v<=b+1e-9;v+=s)r.push(+v.toPrecision(6));return r})(nice((b-a||1)/6));for(const v of l){rpL(pg,X(v),y0+hh,X(v),y0+hh+.9,.15);rpT(pg,X(v),y0+hh+3.4,+v.toPrecision(3),6,{a:'c'})}}
+  rpT(pg,x0+w/2,y0+hh+7,q.xt,6.4,{a:'c',c:'#444444'});rpT(pg,x0-12,y0-1.4,q.yt,6.4,{c:'#444444'});for(const[v,t]of q.marks||[]){rpL(pg,X(v),y0,X(v),y0+hh,.2,'#000000',[1,.8]);const r=X(v)>x0+w*.7;rpT(pg,X(v)+(r?-1:1),y0+2.2+3*(t[0]=='N'),t,6.2,{f:'B',a:r?'r':'l'})}
+  rpP(pg,q.pts.map(p=>[X(p[0]),Y(p[1])]),{st:C.a,w:.3});if(q.dots)for(const p of q.pts){if(p[2])rpL(pg,X(p[0]),Y(p[1]-p[2]),X(p[0]),Y(p[1]+p[2]),.25);rpP(pg,lens(13,k=>[X(p[0])+.9*Math.cos(6.2832*k),Y(p[1])+.9*Math.sin(6.2832*k)]),{cl:1,fill:C.a})}}}}
+
+/* ---- contents ---- */
+function rpBlocks(o){const B=[],S0=o.sel,dp=o.dp,f=v=>rpF(v,dp),hM=o.size=='s'?58:o.size=='l'?112:82;let sec=0,fig=0,tab=0;const H=t=>B.push({k:'h',t,ref:String(++sec)}),Pp=(t,x)=>B.push({k:'p',t:plain(t),...x}),Fg=(g,cap,out)=>{fig++;B.push({k:'fig',f:g,cap:'Figure '+fig+' – '+cap,ref:'Fig '+fig,out})},Tb=(title,cols,rows,x)=>{if(rows.length)B.push({k:'tbl',title:'Table '+(++tab)+' – '+title,ref:'Tab '+tab,cols:cols.map(([h,w,a='r'])=>({h,w,a})),rows,...x})};
+  const v=V(),t=TERRAIN.find(a=>a[0]==M.z0),per=plan()?'per metre of height':'per metre of building length',L=A.n?v.b.map((_,k)=>{const l=loads(k),q=qref(geo(k).h)/1e3;return l&&l.map(r=>({...r,A:r.c*q*r.size,E:r.pm*q*r.size,K:r.pk*q*r.size}))}):[],has=!!L[0],me=L[v.k],bn=many()?' on building '+letter(v.k):'',noRes=()=>Pp('No loads yet: the flow was still settling when this report was made. Wait for “Averages: Ready”, then update.',{c:'#aa0000'}),part=()=>{if(done()<1)Pp('The averages were only '+Math.floor(done()*100)+'% complete when this report was made. The ± ranges are wide until they are ready.',{c:'#aa0000'})};
+  o.big=Math.max(1e-9,...L.flatMap(l=>l?[Math.hypot(l[0].A,l[1].A)]:[]));
+  if(S0.model){H('Building and wind');Pp((plan()?'Plan view (cut level with the ground, '+M.lvl+' m up): wind flowing around ':'Section view (cut from front to back): wind flowing over ')+(many()?v.b.length+' buildings':'one building')+'. “'+v.name+'”'+(v.turn?plan()?', turned '+v.turn+'°':', facing the other way':'')+'. The wind blows from left to right.');
+    Fg(rpGeom(o,hM,'geom'),(plan()?'Plan':'Section')+' of the '+(many()?'buildings':'building')+', dimensions in m'+(many()?', faces numbered on building '+letter(v.k):', faces numbered'),[{l:'Wind speed 10 m up',v:M.U+' m/s'},{l:plan()?'Speed at this level':'Speed at roof height'+(many()?' ('+letter(v.k)+')':''),v:(plan()?windAt(M.lvl):windAt(G.h)).toFixed(1)+' m/s'}]);
+    Tb('Buildings',[['Building',18,'l'],['Shape',30,'l'],['Along wind (m)',24],[plan()?'Across wind (m)':'Top (m)',26],['Distance from A (m)',30]],v.b.map((b,k)=>{const g=geo(k),a=geo(0);return[letter(k),b.o?'Round':b.p.length+' corners',f(g.w),f(plan()?g.h:g.b.y1),k?f(Math.hypot((g.b.x0+g.b.x1-a.b.x0-a.b.x1)/2,plan()?(g.b.y0+g.b.y1-a.b.y0-a.b.y1)/2:0)):'–']}));
+    Tb('Wind and grid',[['Item',62,'l'],['Value',70,'l']],[['Ground',t[1]+' (roughness length '+t[0]+' m)'],['Air density',AIR+' kg/m³'],['Grid',$('iGrid').textContent],['Settling time before averaging',SETTLE+' turnovers'],['Averaged over',A.n?(A.n/turnover()).toFixed(0)+' turnovers, '+fmt(A.n*dtp())+' s of real wind':'not started']],{note:'A turnover is the time the wind takes to travel one building size.'})}
+  const av=done()>=1||M.avg&&A.n?'average flow':'live flow at the time of the report';
+  if(S0.speed){H('Air speed');if(field())Fg(rpPic(o,hM,'speed'),'Air speed, '+av+(o.mono?'. Darker is faster':''),[{l:'Fastest air now',v:(peak*toMS()).toFixed(1)+' m/s'}]);const pr=M.probes[M.view];Tb('Probes',[['Probe',18,'l'],['Along (m)',22],[plan()?'Across (m)':'Up (m)',22],['Speed (m/s)',24],['÷ free wind',22],['Pressure (Pa)',24]],pr.map((p,i)=>{const r=read(p);return['P'+(i+1),f(p[0]),f(p[1]),...(r?[r.s.toFixed(1),r.k.toFixed(2),rpF(r.p,0)]:['–','–','–'])]}),{note:M.avg&&mean?'Average values.':'Values at the moment of the report, not averages.'})}
+  if(S0.press){H('Air pressure');if(field())Fg(rpPic(o,hM,'pressure'),'Air pressure, '+av+', measured from the undisturbed air'+(o.mono?'. Darker is more suction':''))}
+  if(S0.loads){H('Loads');if(!has)noRes();else{part();Pp('Loads are '+per+', in a steady wind at the speed above. The ± range is how much the average still wanders (about 95% confidence); it does not cover the limits of a 2D model. Coefficient = load ÷ (½ × density × speed² × size).');
+      Fg(rpGeom(o,hM,'load'),'Average push on '+(many()?'each building':'the building')+', kN/m',me.slice(0,2).map(r=>({l:r.n+(many()?' ('+letter(v.k)+')':''),v:f(r.A)+' '+r.u})));
+      Tb('Loads '+per,[...(many()?[['Bldg',12,'l']]:[]),['Load',40,'l'],['Average',20],['±',16],['Peak',20],['Coefficient',22]],L.flatMap((l,k)=>l.map((r,i)=>[...(many()?[i?'':letter(k)]:[]),r.n+' ('+r.u+')',f(r.A),f(r.E),f(r.K),rpF(r.c,2)])),{note:plan()?'Twist is about the centre of each building, clockwise positive.':'Overturning is about the middle of each building at ground level.'})}}
+  if(S0.faces){H('Pressure on each face');if(!has)noRes();else{const k=toPa()*3;Tb('Average pressure on the faces'+bn,[['Face',14,'l'],[cur().o?'Angle from the wind':'Length (m)',34],['Pressure (Pa)',26],['Coefficient',24],['Load (kN/m)',26]],facesNow().map(r=>['F'+(r.w.j+1),cur().o?angleOf(r.w).split(' ')[0]:f(r.w.l*G.dx),rpF(r.n/r.w.l*k,0),rpF(r.n/r.w.l/(.5*G.uS**2),2),f(r.n*k*G.dx/1e3)]),{note:'Positive pushes on the face; negative pulls it outwards.'+(cur().o?' Round walls are read in flat strips.':'')})}}
+  const b0=M.base[M.view];if(S0.base&&b0){H('Comparison with the baseline');if(!me)noRes();else{Pp('Baseline: '+b0.text+'.'+(b0.ql!=M.ql?' It used a different grid detail, so part of any change is the grid.':''));Tb('This case'+bn+' against the baseline',[['Load',40,'l'],['Baseline',24],['This case',24],['Change',38]],me.map((r,i)=>{const s=b0.rows[i],a=s.c*s.f;return[r.n+' ('+r.u+')',f(a),f(r.A),done()<1?'not ready':Math.abs(r.A-a)<=Math.hypot(s.pm*s.f,r.E)||!a?'no clear difference':rpF(100*(r.A-a)/Math.abs(a),0)+'%']}))}}
+  if(S0.push){H('Push over time');const r=rhythm(),n=TR.t.length;if(n<10)noRes();else{const k=toKN(),s=turnover()*dtp(),i0=Math.max(1,TR.t.findIndex(q=>q>Math.max(2,TR.t[n-1]-60))),st=Math.max(1,Math.ceil((n-i0)/500));Pp(pushText(r));Fg(rpChart(o,48,{pts:TR.t.map((q,i)=>[q*s,TR.b[v.k].a[i]*k]).filter((_,i)=>i>=i0&&(i-i0)%st==0),xt:'Time, s',yt:'kN/m'}),'Push across the wind'+bn+', as recorded');
+      if(r&&settled()){const z=1/s,m=Math.max(...r.P.map(q=>q[1])),fn=natural(),mk=[];if(regular(r))mk.push([r.f*z,'Shedding']);if(plan()&&fn>r.P[0][0]*z&&fn<r.P[0][0]*z*400)mk.push([fn,'Natural']);Fg(rpChart(o,42,{pts:r.P.map(q=>[q[0]*z,Math.sqrt(q[1]/m)]),log:1,y0:1,xt:'Frequency, Hz',yt:'Strength',marks:mk}),'Strength of each frequency in that push',[...(regular(r)?[{l:'Shedding frequency',v:hzs(r.f*z)+' Hz'},{l:'Strouhal number',v:r.st.toFixed(3)}]:[]),...(plan()?[{l:'Natural frequency'+(M.fn?'':' (46 ÷ height)'),v:hzs(fn)+' Hz'}]:[])])}}}
+  if(S0.ec){H('Eurocode comparison');const c=code();if(c.why)Pp(c.why);else{const Q=c.r.q/1e3;Pp('BS EN 1991-1-4:2005+A1:2010 with its UK National Annex. Building '+c.B.toFixed(1)+' m across the wind, '+c.d.toFixed(1)+' m deep and '+c.h.toFixed(1)+' m high'+(many()?', treated as standing alone':'')+'.'+(M.ec.set?'':' The site values are examples, not a real site.'));if(!(M.ec.qp>0))Pp('Map wind speed '+M.ec.vmap+' m/s, altitude '+M.ec.alt+' m, '+(M.ec.dir<0?'all wind directions':'wind from '+DIRN[M.ec.dir])+', '+M.ec.shore+' km to the shore, '+(M.ec.town?M.ec.into+' km inside town, displacement height '+M.ec.hdis+' m.':'country terrain.'));
+      Tb('Code calculation',[['Step',62,'l'],['Source',36,'l'],['Value',30]],ecSteps(c).map(r=>[r[0],r[2],r[1]]));if(me)Tb('Loads '+per+', at the code’s design pressure',[['Load',44,'l'],['Code',24],['Simulation',24],['Difference',26]],c.rows.map(([n,k,i,s])=>[n+' ('+(i==2?'kNm/m':'kN/m')+')',f(k*Q*s),f(me[i].c*Q*s),done()<1?'not ready':Math.abs(k)<.02?'–':rpF(100*(me[i].c/k-1),0)+'%']));if(me)Tb('Pressure coefficients',[['Face',44,'l'],['Code',24],['Simulation',24]],faceCp(c.r).map(q=>['F'+(q.i+1)+', '+q.name,rpF(q.c,2),rpF(q.n,2)]));Pp('Both columns use the same design pressure, so only the shape effect differs. 2D flow is indicative only against the code.',{c:'#555555',f:'I'})}}
+  if(S0.sweep){H('Parameter sweep');const r=sw?.rows;if(!r?.length||sw.on)Pp(sw?.on?'The sweep was still running.':'No sweep has been run.');else{Pp((sw.view=='P'?'Plan':'Section')+' view, '+sw.U+' m/s. Started from: '+sw.base+'.');const z=sw.k=='z';if(r.length>1)for(let i=0;i<2;i++)Fg(rpChart(o,46,{pts:r.map((q,j)=>[z?j:q.v,q.l[i].a,q.l[i].pm]),names:z?TERRAIN.map(q=>q[1].split(' ').slice(0,2).join(' ')):null,xt:sw.name+(sw.u?', '+sw.u:''),yt:r[0].l[i].u,dots:1}),r[0].l[i].n+' against '+sw.name.toLowerCase());
+      Tb('Sweep results',[[sw.name,36,'l'],...r[0].l.map(q=>[q.n+' ('+q.u+')',32])],r.map(q=>[svName(q.v),...q.l.map(e=>f(e.a)+' ± '+f(e.pm))]))}}
+  if(S0.meth){H('Method and limits');Pp('Method. Two-dimensional lattice Boltzmann method (D2Q9, two relaxation times, regularised collision) with a Smagorinsky large-eddy model. Walls reflect the air (no slip); loads are the momentum handed to every wall cell. '+(plan()?'The incoming wind is uniform.':'The incoming wind follows the logarithmic law for the ground chosen.'));
+    Pp('Limits. Air cannot escape '+(plan()?'over the top of':'round the sides of')+' the buildings, so loads are usually higher than in reality. The grid is too coarse for full-scale turbulence near surfaces, and round walls are built from small steps, so where the flow leaves a curved wall is approximate. The incoming wind has no gusts, so peaks leave out natural gusts. Differences between similar cases are more dependable than the values themselves.');Pp('These results come from an exploratory teaching tool. They are not design wind loads and must be checked independently before they are relied on.',{c:'#555555',f:'I'})}
+  if(S0.notes&&o.notes?.trim()){H('Notes');Pp(o.notes.trim())}return B}
+/* ---- sheets ---- */
+function rpPages(o){const Q=RPG,B=rpBlocks(o),pages=[],top=Q.BT+8,bot=Q.BB-3;let pg,y;const np=()=>{pages.push(pg={it:[],oy:top});y=top};np();
+  const outs=(l,y0)=>{if(!l?.length)return;let q=Math.max(y0,pg.oy);for(const e of l){const L=rpWrap(e.l,5.8,Q.X1-Q.XO-4);L.forEach((s,i)=>rpT(pg,Q.XO+2,q+2.2+i*2.4,s,5.8,{c:'#555555'}));q+=L.length*2.4+1.6;rpT(pg,Q.XO+2,q+1.2,e.v,8,{f:'B'});q+=4.6}pg.oy=q+1.5},ref=(s,y0,b)=>rpT(pg,Q.X0+2,y0,s,b?8.5:6,{f:b?'B':'H',c:b?'#000':'#555555'});
+  const hgt=b=>b.k=='h'?7.5:b.k=='p'?rpWrap(b.t,7.6,Q.MW,b.f).length*3.55+2:b.k=='fig'?b.f.h+6.5:10+4.1*Math.min(3,b.rows.length);
+  B.forEach((b,bi)=>{
+    if(b.k=='h'){let la=0;for(let j=bi+1;j<B.length&&B[j].k!='h';j++){la+=hgt(B[j]);if(B[j].k!='p')break}if(y+11.5+Math.min(la,130)>bot&&y>top+1)np();else if(y>top+1)y+=2.5;ref(b.ref,y+3.6,1);rpT(pg,Q.MX,y+3.6,b.t,10,{f:'B'});rpL(pg,Q.MX,y+5.1,Q.MX+Q.MW,y+5.1);y+=7.5;return}
+    if(b.k=='p'){for(const s of rpWrap(b.t,7.6,Q.MW,b.f)){if(y+3.6>bot)np();rpT(pg,Q.MX,y+2.9,s,7.6,{c:b.c||'#111111',f:b.f});y+=3.55}y+=2;return}
+    if(b.k=='fig'){const h=b.f.h+6.5;if(y+h>bot&&y>top+1)np();b.f.draw(pg,y);ref(b.ref,y+3);outs(b.out,y);rpT(pg,Q.MX,y+b.f.h+3.6,rpTrim(b.cap,6.8,Q.MW,'I'),6.8,{f:'I',c:'#333333'});y+=h+1.5;return}
+    const tw=b.cols.reduce((t,c)=>t+c.w,0),sc=Math.min(1,Q.MW/tw),xs=[];let x=Q.MX;for(const c of b.cols){xs.push(x);x+=c.w*sc}const xe=x,rh=4.1,pt=6.8,cell=(j,s,yy,p,o2)=>{const c=b.cols[j];rpT(pg,c.a=='r'?xs[j]+c.w*sc-1.2:xs[j]+1.2,yy,rpTrim(s,p,c.w*sc-2.2,o2?.f),p,{a:c.a,...o2})};
+    const hd=()=>{rpR(pg,Q.MX,y,xe-Q.MX,4.8,{fill:'#eeeeee'});b.cols.forEach((c,j)=>cell(j,c.h,y+3.4,6.3,{f:'B'}));rpL(pg,Q.MX,y,xe,y,.25);rpL(pg,Q.MX,y+4.8,xe,y+4.8,.25);y+=4.8};
+    if(y+hgt(b)>bot&&y>top+1)np();rpT(pg,Q.MX,y+3.3,b.title,7.2,{f:'B'});ref(b.ref,y+3.3);y+=5;hd();
+    b.rows.forEach((r,i)=>{if(y+rh>bot){np();rpT(pg,Q.MX,y+3.3,b.title+' (continued)',7.2,{f:'B'});y+=5;hd()}r.forEach((v,j)=>cell(j,v,y+2.95,pt));y+=rh;const last=i==b.rows.length-1;rpL(pg,Q.MX,y,xe,y,last?.25:.08,last?'#000':'#9a9a9a')});
+    if(b.note){y+=.6;for(const s of rpWrap(b.note,6.2,Q.MW,'I')){if(y+3>bot)np();rpT(pg,Q.MX,y+2.5,s,6.2,{f:'I',c:'#555555'});y+=2.9}}y+=3.5});return pages}
+const rpDate=v=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(v||'');return m?m[3]+'/'+m[2]+'/'+m[1]:v||''};
+function rpFrame(pg,i,n,st){const Q=RPG,x0=Q.X0,x1=Q.X1,y0=Q.HT,h1=13,h2=14,xa=x0+100,xb=xa+43,g='#666666',it=pg.it;pg.it=[];const lab=(x,y,s)=>rpT(pg,x+1.6,y+2.9,s,5.6,{c:g}),val=(x,y,w,s,pt,f)=>rpT(pg,x+1.6,y,rpTrim(s,pt,w-3,f),pt,{f});
+  rpR(pg,x0,y0,x1-x0,h1+h2,{st:'#000000',w:.4});rpL(pg,x0,y0+h1,x1,y0+h1,.25);rpL(pg,xa,y0,xa,y0+h1+h2,.25);rpL(pg,xb,y0,xb,y0+h1,.25);if(st.co)val(x0+1,y0+6.2,98,st.co,12,'B');else rpT(pg,x0+2.6,y0+6.2,'Company name',12,{f:'B',c:'#bbbbbb'});val(x0+1,y0+10.6,98,st.co2,6.4);
+  lab(xa,y0,'Job no.');val(xa,y0+9.6,43,st.job,9.5,'B');lab(xb,y0,'Sheet no.');const s0=+st.start||1,sn=(st.pre||'')+(s0+i);rpT(pg,xb+1.6,y0+9.6,sn,10,{f:'B'});rpT(pg,xb+2.8+rpW(sn,10,'B'),y0+9.6,'of '+(st.pre||'')+(s0+n-1),7,{c:'#333333'});
+  const r2=y0+h1,c1=xa+21,c2=c1+34,mid=r2+7;lab(x0,r2,'Project');val(x0,r2+5.9,100,st.proj,8.6,'B');rpL(pg,x0,mid,xa,mid,.08,'#999999');lab(x0,mid,'Subject');val(x0,r2+12.7,100,st.subj,8.6,'B');rpL(pg,xa,mid,c2,mid,.18);rpL(pg,c1,r2,c1,r2+h2,.18);rpL(pg,c2,r2,c2,r2+h2,.18);
+  lab(xa,r2,'Calc. by');val(xa,r2+6.2,21,st.by,8,'B');lab(c1,r2,'Date');val(c1,r2+6.2,34,rpDate(st.date),8);lab(xa,mid,'Checked by');val(xa,mid+6.2,21,st.chk,8,'B');lab(c1,mid,'Date');val(c1,mid+6.2,34,rpDate(st.cdate),8);lab(c2,r2,'Revision');rpT(pg,(c2+x1)/2,r2+10.4,rpTrim(st.rev||'–',11,x1-c2-3,'B'),11,{f:'B',a:'c'});
+  rpR(pg,x0,Q.BT,x1-x0,Q.BB-Q.BT,{st:'#000000',w:.3});rpL(pg,Q.XR,Q.BT,Q.XR,Q.BB,.18);rpL(pg,Q.XO,Q.BT,Q.XO,Q.BB,.18);rpT(pg,x0+2,Q.BT+3.4,'Ref.',6,{c:g});rpT(pg,Q.MX,Q.BT+3.4,'Calculations',6,{c:g});rpT(pg,Q.XO+2,Q.BT+3.4,'Output',6,{c:g});rpL(pg,x0,Q.BT+5,x1,Q.BT+5,.08,'#999999');
+  const d=new Date(),z=v=>String(v).padStart(2,'0');rpT(pg,x0,Q.BB+4.2,'Wind Pusher v'+VER+' · 2D wind flow simulation',5.8,{c:g});rpT(pg,(x0+x1)/2,Q.BB+4.2,rpTrim([st.job,st.subj].filter(Boolean).join(' · '),5.8,60),5.8,{a:'c',c:g});rpT(pg,x1,Q.BB+4.2,`Printed ${z(d.getDate())}/${z(d.getMonth()+1)}/${d.getFullYear()} ${z(d.getHours())}:${z(d.getMinutes())}`,5.8,{a:'r',c:g});pg.it=pg.it.concat(it)}
+function rpMake(st){const was=M.avg;let p;if(A.n&&(was||done()>=1)){M.avg=true;mean=mean||new Float32Array(A.sum.length);for(let i=0;i<mean.length;i++)mean[i]=A.sum[i]/A.n}   // pictures and probes then show the same average
+  try{p=rpPages({sel:st.sel,mono:st.mono,dp:+st.dp,size:st.size,notes:st.notes})}finally{M.avg=was}p.forEach((q,i)=>rpFrame(q,i,p.length,st));return p}
+
+/* ---- the report window: options on the left, live A4 preview on the right ---- */
+const RPDEF={co:'',co2:'',proj:'',job:'',subj:'Wind flow study',by:'',chk:'',cdate:'',rev:'A',start:1,pre:'',notes:'',mono:false,dp:2,size:'m',sel:{model:1,speed:1,press:1,loads:1,faces:1,base:1,push:1,ec:1,sweep:0,meth:1,notes:1}};
+const RPITEMS=[['model','Building and wind – geometry, buildings, wind and grid'],['speed','Air speed picture and probes'],['press','Air pressure picture'],['loads','Loads – figure and table'],['faces','Pressure on each face'],['base','Comparison with the baseline'],['push','Push over time and shedding frequency'],['ec','Eurocode comparison'],['sweep','Parameter sweep'],['meth','Method and limits'],['notes','Notes (text below)']];
+function rpLoad(){let s={};try{s=JSON.parse(localStorage.getItem('wpReport'))||{}}catch(e){}const d=new Date(),z=v=>String(v).padStart(2,'0');return{...RPDEF,...s,sel:{...RPDEF.sel,...s.sel},date:`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`}}
+function rpBuild(d,host,pop){RP.doc=d;RP.st=RP.st||rpLoad();const st=RP.st,e=rpEsc,fld=(k,l,ph='',ty='text')=>`<label class="rpF"><span>${l}</span><input data-k="${k}" type="${ty}" value="${e(st[k]??'')}" placeholder="${e(ph)}"></label>`,opt=(k,l,o)=>`<label class="rpF"><span>${l}</span><select data-k="${k}">${o.map(([v,t])=>`<option value="${v}"${String(st[k])==String(v)?' selected':''}>${t}</option>`).join('')}</select></label>`;
+  host.innerHTML=`<div class="rp"><div class="rpL"><h2>⎙ Report / export</h2><p class="rpS">A4 calculation sheets of the current case. Choose what to include. The preview updates as you type, and again when the averages are ready.</p><fieldset><legend>Sheet details</legend>${fld('co','Company','Company name')}${fld('co2','Address / tel','Address, telephone or email')}${fld('proj','Project','Project or job title')}${fld('subj','Subject','e.g. Block A, west wind')}<div class="rp2">${fld('job','Job no.')}${fld('rev','Revision')}${fld('by','Calc. by','Initials')}${fld('chk','Checked','Initials')}${fld('start','1st sheet','','number')}${fld('pre','Prefix','e.g. S/')}</div>${fld('date','Calc. date','','date')}${fld('cdate','Check date','','date')}<p class="rpS">Sheets are numbered from the first sheet number (“3 of 8”). The date defaults to today.</p></fieldset>
+<fieldset class="rpC"><legend>Contents</legend>${RPITEMS.map(([k,l])=>`<label><input type="checkbox" data-s="${k}"${st.sel[k]?' checked':''}><span>${l}</span></label>`).join('')}<div class="rpA"><button data-a="all">Select all</button><button data-a="none">Clear</button><button data-a="res">Results only</button></div><textarea data-k="notes" placeholder="Notes, assumptions or references to print in the Notes section">${e(st.notes||'')}</textarea></fieldset>
+<fieldset><legend>Figures</legend>${opt('mono','Colour',[[false,'Colour'],[true,'Black and white']])}${opt('size','Size',[['s','Compact'],['m','Standard'],['l','Large']])}${opt('dp','Decimals',[[1,1],[2,2],[3,3]])}</fieldset></div>
+<div class="rpR"><div class="rpTb"><button class="on" data-b="pdf">⬇ Download PDF</button><button data-b="print">⎙ Print</button><button data-b="ref" title="Take new pictures and values from the simulation">↻ Update</button><span class="rpMsg" role="status"></span><span class="sp"></span><select data-b="zoom" aria-label="Preview zoom"><option value="fit">Fit width</option><option value="0.6">60%</option><option value="0.8">80%</option><option value="1">100%</option><option value="1.4">140%</option></select>${pop?'':'<button data-b="win" title="Try to open the report in its own window">⧉ New window</button>'}<button data-b="close">✕ Close</button></div><div class="rpPv" tabindex="0"></div></div></div>`;
+  const q=s=>host.querySelector(s),upd=()=>{try{const s={...st};delete s.date;localStorage.setItem('wpReport',JSON.stringify(s))}catch(x){}clearTimeout(RP.t);RP.t=setTimeout(rpRefresh,250)};
+  host.querySelectorAll('[data-k]').forEach(x=>x.oninput=()=>{const k=x.dataset.k;st[k]=k=='mono'?x.value=='true':x.value;upd()});host.querySelectorAll('[data-s]').forEach(x=>x.onchange=()=>{st.sel[x.dataset.s]=+x.checked;upd()});
+  host.querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>{const a=x.dataset.a;for(const[k]of RPITEMS)st.sel[k]=+(a=='all'||a=='res'&&/speed|press|loads|faces|base|push|ec/.test(k));host.querySelectorAll('[data-s]').forEach(c=>c.checked=!!st.sel[c.dataset.s]);upd()});
+  q('[data-b=pdf]').onclick=rpDownload;q('[data-b=print]').onclick=rpPrint;q('[data-b=ref]').onclick=()=>{rpRefresh();rpMsg('Updated from the simulation')};q('[data-b=zoom]').value=RP.zoom;q('[data-b=zoom]').onchange=x=>{RP.zoom=x.target.value;rpPaint()};
+  q('[data-b=close]').onclick=()=>{if(pop){try{RP.win.close()}catch(x){}}else rpClose()};if(!pop)q('[data-b=win]').onclick=rpWindow;try{new(d.defaultView||window).ResizeObserver(()=>{if(RP.zoom=='fit'){clearTimeout(RP.rz);RP.rz=setTimeout(rpPaint,120)}}).observe(q('.rpPv'))}catch(x){}RP.was=done()>=1;rpRefresh()}
+const rpCount=()=>RP.pages.length+' A4 sheet'+(RP.pages.length==1?'':'s');
+function rpMsg(s){const m=RP.doc?.querySelector('.rpMsg');if(m){m.textContent=s;clearTimeout(RP.mt);RP.mt=setTimeout(()=>m.textContent=rpCount(),5000)}}
+function rpRefresh(){if(!RP.doc)return;try{RP.pages=rpMake(RP.st)}catch(e){console.error(e);rpMsg('The report could not be made: '+e.message);return}rpPaint();rpMsg(rpCount())}
+function rpPaint(){const pv=RP.doc?.querySelector('.rpPv');if(!pv)return;const top=pv.scrollTop,w=RP.zoom=='fit'?Math.min(Math.max(260,pv.clientWidth-48),1100):Math.round(793.7*RP.zoom);pv.innerHTML=RP.pages.map((p,i)=>rpSVG(p,w)+`<div class="pn">Sheet ${(+RP.st.start||1)+i}</div>`).join('');pv.scrollTop=top}
+/* called with every panel update: refresh once when the averages become ready, or when the case has changed */
+function rpReady(){if(!RP.doc)return;if(RP.win?.closed){RP.win=RP.doc=null;return}const r=done()>=1;if(r&&!RP.was)rpRefresh();RP.was=r}
+const rpName=()=>[RP.st.job,RP.st.proj||'Wind Pusher',RP.st.subj].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim().slice(0,90)+' '+(RP.st.date||'')+'.pdf';
+async function rpDownload(){if(!RP.pages.length)rpRefresh();const s=RP.st,n=rpName(),b=new Blob([rpPDF(RP.pages,{title:[s.proj,s.subj].filter(Boolean).join(' – ')||'Wind Pusher report',author:[s.by,s.co].filter(Boolean).join(', '),subject:s.subj})],{type:'application/pdf'});
+  if(dl){try{await dl.save({filename:n,data:b});rpMsg('Saved '+n)}catch(e){rpMsg(e?.code=='declined'?'Download cancelled':e?.code=='rate_limited'?'A save prompt is already open':'Download is not available here. Use Print and choose “Save as PDF”.')}return}
+  try{const d=RP.doc,u=URL.createObjectURL(b),a=d.createElement('a');a.href=u;a.download=n;d.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);rpMsg('Downloaded '+n)}catch(e){rpMsg('Download is blocked here. Use Print and choose “Save as PDF”.')}}
+function rpPrint(){const d=RP.doc;if(!RP.pages.length)rpRefresh();const f=d.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0';d.body.append(f);const g=f.contentDocument;g.open();g.write(`<!doctype html><html><head><meta charset="utf-8"><title>${rpEsc(rpName().replace(/\.pdf$/,''))}</title><style>@page{size:A4 portrait;margin:0}html,body{margin:0;background:#fff}svg{display:block;width:210mm;height:296.6mm;break-after:page}svg:last-child{break-after:auto}</style></head><body>${RP.pages.map(p=>rpSVG(p,794)).join('')}</body></html>`);g.close();setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){rpMsg('Printing is blocked here. Use Download PDF.')}setTimeout(()=>f.remove(),6e4)},300)}
+function rpClose(){const o=$('rpOv');o.hidden=true;o.innerHTML='';if(!RP.win)RP.doc=null;$('bRep').focus()}
+function rpWindow(){let w=null;try{w=window.open('','wpReport','width='+Math.min(screen.availWidth-60,1280)+',height='+Math.min(screen.availHeight-60,980)+',resizable=yes,scrollbars=yes')}catch(e){}if(!w?.document){rpMsg('The browser blocked a new window, so the report stays here.');return}rpClose();const d=w.document;d.head.innerHTML='<meta charset="utf-8"><title>Report – Wind Pusher</title>';const s=d.createElement('style');s.textContent=[...document.querySelectorAll('style')].map(q=>q.textContent).join('\n');d.head.append(s);d.documentElement.dataset.theme=dark()?'dark':'light';d.body.style.cssText='display:block;height:100vh;overflow:hidden';RP.win=w;rpBuild(d,d.body,true);w.addEventListener('pagehide',()=>{if(RP.win==w)RP.win=RP.doc=null})}
+$('bRep').onclick=()=>{if(RP.win&&!RP.win.closed){try{RP.win.focus()}catch(e){}rpRefresh();return}if(!G)return;const o=$('rpOv');o.hidden=false;rpBuild(document,o,false);o.querySelector('[data-b=close]').focus()};
+$('rpOv').addEventListener('keydown',e=>{if(e.key=='Escape'){e.stopPropagation();rpClose()}});addEventListener('beforeunload',()=>{try{RP.win?.close()}catch(e){}});
+
+
+/* ---------- example gallery and welcome guide ---------- */
+const thumb=(l,s,turn=0)=>{const a=turn*Math.PI/180,R=q=>[q[0]*Math.cos(a)-q[1]*Math.sin(a),q[0]*Math.sin(a)+q[1]*Math.cos(a)],B=l.map(o=>o.p.map(R)),b=bounds(B.flat()),lo=s=='S'?0:b.y0,k=Math.min(92/(b.x1-b.x0),46/(b.y1-lo)),f=q=>(60+(q[0]-(b.x0+b.x1)/2)*k).toFixed(1)+','+(s=='S'?56-q[1]*k:32-(q[1]-(b.y0+b.y1)/2)*k).toFixed(1);return`<svg viewBox="0 0 120 64" aria-hidden="true">${s=='S'?'<path d="M4 56H116" stroke="var(--mut)"/>':''}${B.map(p=>`<polygon points="${p.map(f).join(' ')}" fill="color-mix(in srgb,var(--neon3) 22%,transparent)" stroke="var(--neon3)" stroke-width="2"/>`).join('')}</svg>`};
+function gallery(){show('<h3>Examples</h3>'+['S','P'].map(v=>`<h4>${v=='S'?'Section: wind over':'Plan: wind around'}</h4>${[...new Set(PRE[v].map(p=>p.g))].map(g=>`<h5>${g}</h5><div class="gal">${PRE[v].map((p,i)=>p.g!=g?'':`<button type="button" data-v="${v}" data-i="${i}">${thumb(p.b,v,p.turn)}<b>${p.n}</b><span>${p.note||''}</span></button>`).join('')}</div>`).join('')}`).join(''),1);$('dlgB').querySelectorAll('.gal button').forEach(b=>b.onclick=()=>{$('dlg').close();load(b.dataset.v,b.dataset.i)})}
+$('bEx').onclick=gallery;
+function guide(){show(`<h3>Welcome to Wind Pusher</h3><p>Watch wind flow over or around a building, and see what it does to the loads.</p><ol class="gd"><li><b>Pick a building.</b> Load an example, or draw your own with Box, Round or Shape. Drag its corners to change it. You can add up to 12 buildings and click one to see its loads.</li><li><b>Choose the view.</b> Section shows wind going over. Plan shows wind going around, and you can turn the building.</li><li><b>Wait for “Simulation settling” to clear.</b> Loads are averaged after that, and are ready when the Info panel says so.</li><li><b>Compare.</b> Set a baseline and change something, run a sweep, or open the Eurocode panel. Then add notes and make a report.</li></ol><p>It is for understanding and comparing, not for design. “Limits” explains why.</p><p><button type="button" id="gEx" class="on">See the examples</button></p>`);$('gEx').onclick=gallery;try{localStorage.setItem('windpusher-seen','1')}catch(e){}}
+$('bGuide').onclick=guide;
 
 /* ---------- canvas: drag handles, draw, probe, drag empty space to pan, wheel to zoom ---------- */
 const pos=e=>{const b=ui.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]},near=v=>Math.round(v*2)/2,snap=p=>[near(ix(p[0])),plan()?near(iz(p[1])):Math.max(0,near(iz(p[1])))];
 function pick(p,r){if($('oW').checked&&Math.hypot(p[0]-PX-free(profZ())*ps(),p[1]-Z(profZ()))<r)return{k:'U',id:'U',c:'ew-resize'};let best=null,d0=r;handles().forEach(h=>{const d=Math.hypot(p[0]-X(h.p[0]),p[1]-Z(h.p[1]));if(d<=d0){d0=d;best=h}});if(best)best.id=best.k+(best.i??'');return best}
-function finish(){const p=draft.box?(b=>b.x1-b.x0>=.5&&b.y1-b.y0>=1?[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]]:null)(bounds([draft.a,draft.b])):draft.pts;draft=null;dirty=true;
+function finish(){if(draft.round){const o=roundOf(draft.a,draft.b);draft=null;dirty=true;if(!o){toast('Drag out a shape at least 1 m across.');return}tool='V';ui.style.cursor='grab';if(!addB(o,$('dm').value=='1'))fields();return}
+  const p=draft.box?(b=>b.x1-b.x0>=.5&&b.y1-b.y0>=1?[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]]:null)(bounds([draft.a,draft.b])):draft.pts;draft=null;dirty=true;
   if(!p||!simple(p)){toast('That shape cannot be used. Its sides must not cross, and it needs at least three corners.');return}
   if(!plan())for(const q of p)if(q[1]<1.5)q[1]=0;
-  V().pts=area(p)<0?p.reverse():p;V().turn=0;V().name='Drawn shape';tool='V';ui.style.cursor='grab';shape()}
+  const back=p.map(Ti);tool='V';ui.style.cursor='grab';if(!addB({p:area(back)<0?back.reverse():back,o:0},$('dm').value=='1'))fields()}
 ui.onpointerdown=e=>{const p=pos(e),w=[ix(p[0]),iz(p[1])],touch=e.pointerType=='touch';if(document.activeElement!=ui)document.activeElement?.blur?.();
-  if(e.button==0&&tool=='P'){const l=M.probes[M.view],i=l.findIndex(q=>Math.hypot(X(q[0])-p[0],Z(q[1])-p[1])<(touch?22:12));if(i>=0)l.splice(i,1);else if(!plan()&&w[1]<=0)return;else if(l.length>=8)toast('Up to 8 probes. Click one to remove it.');else l.push(w);dirty=true;return}
-  if(e.button==0&&tool=='G'){const s=snap(p);if(!draft)draft={pts:[]};const f=draft.pts[0];mouse=touch?null:p;dirty=true;if(draft.pts.length>2&&Math.hypot(X(f[0])-p[0],Z(f[1])-p[1])<(touch?24:12)){finish();return}const l=draft.pts.at(-1);if(!l||l[0]!=s[0]||l[1]!=s[1])draft.pts.push(s);return}
-  ui.setPointerCapture(e.pointerId);if(e.button==0&&tool=='B'){const a=snap(p);if(!plan())a[1]=0;draft={box:true,a,b:a};drag={k:'box'};return}
-  const h=e.button==0&&tool=='V'&&pick(p,touch?24:14);drag=h?{...h,ps:ps(),from:w,pts:V().pts}:{k:'pan',p,ox,oy};if(!h)ui.style.cursor='grabbing';dirty=true};
+  if(e.button==0&&!sw?.on&&annDown(e,p,w,touch))return;
+  if(e.button==0&&tool=='S'){const s=snap(p);if(!draft)draft={pts:[]};const f=draft.pts[0];mouse=touch?null:p;dirty=true;if(draft.pts.length>2&&Math.hypot(X(f[0])-p[0],Z(f[1])-p[1])<(touch?24:12)){finish();return}const l=draft.pts.at(-1);if(!l||l[0]!=s[0]||l[1]!=s[1])draft.pts.push(s);return}
+  ui.setPointerCapture(e.pointerId);if(e.button==0&&(tool=='B'||tool=='C')){const a=snap(p),c=tool=='C';if(!plan()&&(!c||a[1]<1.5))a[1]=0;draft={box:true,round:c,a,b:a};drag={k:'box'};return}
+  const h=e.button==0&&tool=='V'&&!sw?.on&&pick(p,touch?24:14);const on=!h&&e.button==0&&tool=='V'&&many()&&!sw?.on?bodyAt(w):-1;if(on>=0)choose(on);drag=h?{...h,ps:ps(),from:w,pts:cur().p}:on>=0?{k:'b',from:w,pts:cur().p}:{k:'pan',p,ox,oy};if(!h)ui.style.cursor='grabbing';dirty=true};
 ui.onpointermove=e=>{const p=pos(e);mouse=e.pointerType=='touch'?null:p;dirty=true;const w=[ix(p[0]),iz(p[1])];
-  if(!drag){if(tool=='V'){const h=pick(p,14);hot=h?.id||null;ui.style.cursor=h?.c||'grab'}return}
+  if(!drag){if(tool=='V'){const h=pick(p,14);hot=h?.id||null;ui.style.cursor=h?.c||(annAt(p)||probeAt(p,12)>=0||many()&&bodyAt(w)>=0?'pointer':'grab')}return}
+  if(annMove(e,p,w))return;
   if(drag.k=='box'){draft.b=snap(p);return}
   if(drag.k=='pan'){ox=drag.ox+p[0]-drag.p[0];oy=drag.oy+p[1]-drag.p[1];clearP();return}
   if(drag.k=='U'){const u=(p[0]-PX)/drag.ps;setWind(near(u*M.U/free(profZ())));return}
   if(drag.k=='t'){const a=Math.round(Math.atan2(w[1],w[0])*36/Math.PI)*5;if((a+360)%360!=V().turn){turn(a,true);drag.moved=1}return}
   const q=Ti(w),n=drag.pts.map(a=>[...a]),i=drag.i;
-  if(drag.k=='v')n[i]=[near(q[0]),plan()?near(q[1]):Math.max(0,near(q[1]))];
+  if(drag.k=='b'){const f=Ti(drag.from),b=bounds(drag.pts),dx=near(q[0]-f[0]),dy=plan()?near(q[1]-f[1]):Math.max(-b.y0,near(q[1]-f[1]));if(!drag.moved&&!dx&&!dy)return;n.forEach(a=>{a[0]+=dx;a[1]+=dy})}
+  else if(drag.k=='s'){const b=bounds(drag.pts),e=i%2,o=i<2?1:-1,a0=e?b.y0:b.x0,a1=e?b.y1:b.x1,fix=o>0?a0:a1,len=Math.max(1,(near(q[e])-fix)*o),m=len/(a1-a0);n.forEach(a=>{a[e]=fix+(a[e]-fix)*m});if(!plan()&&n.some(a=>a[1]<-.001))return}
+  else if(drag.k=='v')n[i]=[near(q[0]),plan()?near(q[1]):Math.max(0,near(q[1]))];
   else{const j=(i+1)%n.length,a=n[i],b=n[j],l=Math.hypot(b[0]-a[0],b[1]-a[1]),m=[(b[1]-a[1])/l,-(b[0]-a[0])/l],f=Ti(drag.from),d=near((q[0]-f[0])*m[0]+(q[1]-f[1])*m[1]);for(const o of[a,b])if(!plan()&&o[1]<.01&&Math.abs(m[0])>.2)o[0]+=d/m[0];else{o[0]+=d*m[0];o[1]+=d*m[1];if(!plan())o[1]=Math.max(0,o[1])}}
-  const b=bounds(n.map(T));if(!simple(n)||area(n)*area(drag.pts)<0||b.y1>G.top-.3*G.ny*G.dx||b.x0<G.x0+2*G.R||b.x1>G.x0+.8*G.nx*G.dx||(plan()&&b.y0<G.y0+.3*G.ny*G.dx))return;
-  V().pts=n;V().name='Edited shape';sim.setSolid(mask());links();settle();drag.moved=1;fields()};
-const drop=()=>{const d=drag;drag=null;dirty=true;if(tool=='V')ui.style.cursor='grab';if(d?.k=='box'){finish();return}if(d?.moved)shape()};
+  const b=bounds(n.map(T));if((!cur().o&&!simple(n))||area(n)*area(drag.pts)<0||b.y1>G.top-.3*G.ny*G.dx||b.x0<G.x0+2*G.R||b.x1>G.x0+.8*G.nx*G.dx||(plan()&&b.y0<G.y0+.3*G.ny*G.dx))return;
+  if(many()&&!fits(V().b.map((o,k)=>k==V().k?{p:n}:o)))return;setP(n);if(!many())V().name='Edited shape';sim.setSolid(mask());links();settle();drag.moved=1;fields()};
+const drop=()=>{const d=drag;drag=null;dirty=true;if(tool=='V')ui.style.cursor='grab';if(d?.k=='box'){finish();return}if(annDrop(d))return;if(d?.moved)shape();else if(d?.k=='U')commit()};
 ui.onpointerup=drop;ui.onpointercancel=drop;ui.onpointerleave=()=>{mouse=null;dirty=true};ui.oncontextmenu=e=>e.preventDefault();
 ui.addEventListener('wheel',e=>{e.preventDefault();const p=pos(e),k=clamp(Math.exp(-e.deltaY*.0015),.5,2),s=clamp(S*k,W/(60*G.R),6*H/G.R),f=s/S;ox=p[0]-(p[0]-ox)*f;oy=p[1]-(p[1]-oy)*f;S=s;clearP()},{passive:false});
 
 /* ---------- dialogs ---------- */
-const show=h=>{$('dlgB').innerHTML=h;if(!$('dlg').open)$('dlg').showModal()};
-$('bAbout').onclick=()=>show(`<h3>About Wind Pusher v0.2</h3><p>It shows wind flowing over a building (Section, cut from front to back) or around it (Plan, cut level with the ground). The air is simulated live.</p>
-<h4>Limits</h4><ul><li><b>It exaggerates.</b> Air in Section cannot escape round the sides, and air in Plan cannot escape over the top. Loads are usually higher than on the real building.</li><li><b>It is not for design.</b> The grid is too coarse for full-scale turbulence near surfaces. Differences between similar shapes are more dependable than the values themselves.</li><li>The incoming wind is steady. The gusts you see are made by the building, so the peaks leave out natural gusts.</li><li>Sloping walls are built from small steps, which adds a little friction.</li></ul>
-<h4>Wind</h4><p>Wind speed is set 10 m above the ground at the building. The ground roughness decides how it changes with height (logarithmic law, roughness lengths ${TERRAIN.map(t=>t[0]+' m').join(', ')}). In Plan it sets the wind speed at the level you choose. Close to the ground, the wind slows by up to about a fifth more on its way to the building.</p><p>The building turns and the wind always blows from left to right, as in a wind tunnel.</p>
-<h4>Loads</h4><p>Loads are added up from the air’s pressure and friction on every wall cell. Pressure is measured from the undisturbed air, and the inside of the building is taken to be at that pressure. Section loads are per metre of building length, with overturning about the middle of the base at ground level. Plan loads are per metre of height, with twist about the centre of the outline, clockwise positive.</p><p>Coefficient = load ÷ (½ × ${AIR} kg/m³ × wind speed² × size). The speed is at roof height in Section and at the chosen level in Plan. The size is the height for push, the width for uplift, and the size across the wind in Plan; moments use the height or that size squared.</p><p>The ± range covers how much the average still wanders, at about 95% confidence. It does not cover the limits above.</p>
-<h4>Settling and averages</h4><p>The flow starts from an ideal flow round the building and settles for ${SETTLE} turnovers. A turnover is the time wind takes to travel one building size. Averages are ready after ${ENOUGH} more and keep improving.</p>
-<h4>Method</h4><p>Two-dimensional lattice Boltzmann method (D2Q9, two relaxation times, regularised) with a Smagorinsky large-eddy model. The space grows with the building, so a taller building is not penalised for filling more of it. Layers at the open edges absorb pressure waves.</p>
-<h4>Keys</h4><p>1 Section, 2 Plan, V select, B rectangle, G polygon, P probe, Space play or pause, full stop step, R restart, F fit. Drag empty space to move the view and scroll to zoom.</p>`);
+const show=(h,wide)=>{$('dlg').classList.toggle('wide',!!wide);$('dlgB').innerHTML=h;if(!$('dlg').open){$('dlg').showModal();$('dlg').scrollTop=0}};
+const VER='1.1',VNAME='Neighbours';
+const CHANGELOG=[
+['1.1','Neighbours',[
+'Report: the PDF button is now a full report window, carried over from Frame Pusher. It makes A4 calculation sheets with your company, project, job number, initials, revision and sheet numbers, a live preview, tick boxes for the contents, notes, colour or black and white, three figure sizes, and a choice of decimals. Download it as a PDF or print it. The PDF is now drawn as text and lines, so it stays sharp and searchable; only the two flow pictures are images.',
+'Report: new sections for each face, the push over time, the shedding frequency, the parameter sweep and a table of every building. The preview updates by itself when the averages become ready.',
+'Probes: click a probe to select it, then press Delete or use the Delete button beside it. “Delete all probes” clears the view. Probes can also be dragged, and the pop-up shows live readings.',
+'Drawing tools: text note, box, ellipse, line, arrow and dimension, with the same keys as Frame Pusher (T, G, J, L, K, D). Each has the same settings for text, colour, fill, line style and arrowheads. Notes snap to building corners and the half-metre grid, scale with the zoom, are saved with the case and appear in the report. The Shape tool’s key moved from G to S to make room.',
+'Several buildings: up to 12 in one view. Click one to see its loads, drag it to move it, and use Duplicate or Delete. Every building has its own load arrow. A new shape now adds a building; choose “Replaces the selected building” for the old behaviour.',
+'Round shapes: a new Round tool (C) draws round and oval buildings, or domes and raised cylinders in Section. Their walls are read in flat strips.',
+'Examples: 21 more, 34 in total, now in groups. They include round and oval towers, domes, a hangar, a raised pipe, a hill, street canyons, rows of houses, paired towers, chimneys in line and side by side, city blocks, a bridge deck and a grandstand roof.',
+'How it works: a new panel explains the lattice Boltzmann method with two small demonstrations, this run’s own numbers, why the method is valid, and where it stops being valid.',
+'About: this changelog now follows the Frame Pusher format.',
+'Files: cases saved in v1.0 still open.',
+'Verification: a round cylinder in slow flow was added to the development checks. The shedding rate matches published values. The drag reads high, by 12 to 22% depending on the grid; see “Limits”.']],
+['1.0','Complete 2D',[
+'Loads: a live graph of the push over time, the strength of each frequency, the shedding frequency, and a comparison with the building’s natural frequency.',
+'Eurocode: a column beside the simulation to BS EN 1991-1-4 with its UK National Annex, with site values you can enter.',
+'Sweeps: run a set of cases while one value changes, such as height, roof pitch or wind angle, with a chart and CSV export.',
+'Editing: undo and redo, save and open, a PDF report, a welcome guide and an example gallery.',
+'Solver: eddy size and viscosity are now fixed in metres. Loads no longer change much with grid detail (3 to 8% between Fast and Standard, against up to 45% before).']],
+['0.2','Over and Around',[
+'Plan view: see wind going around a building from above, and turn the building in the wind.',
+'Loads: push, uplift, overturning and twist, the average pressure on every face, and comparison with a baseline.',
+'Start-up: the flow starts from an ideal flow and the tunnel edges absorb pressure waves, so pressure no longer bounces back and forth.',
+'Settling: a flashing terminal readout while the start-up flow clears.',
+'Playback: fixed the playback speed showing “-”.']],
+['0.1','First Wind',[
+'First version: live wind over a building in Section, on the graphics card, with a processor fallback.',
+'Draw a box or any shape, drag its corners, drop probes, and colour the air by speed or pressure.']]];
+$('bAbout').onclick=()=>show(`<h3>Wind Pusher</h3><p><b>v${VER}</b> “${VNAME}” · build of 28 December 2026</p><p>A live 2D wind tunnel for buildings. Draw one or more buildings, watch the air move over or around them, and compare the loads. Modelled on Frame Pusher.</p><p>It is for understanding and comparing. Its results are not design wind loads, and must be checked independently before anyone relies on them.</p><h4>Changelog</h4>${CHANGELOG.map(([v,n,l],i)=>`<h5>v${v} – ${n}${i?'':' (current)'}</h5><ul>${l.map(t=>`<li>${t.replace(/^([^:]{3,22}):/,'<b>$1:</b>')}</li>`).join('')}</ul>`).join('')}`,1);
+$('bLim').onclick=()=>show(`<h3>Limits</h3><p>Use Wind Pusher to understand flow and to compare one case with another. Do not design from it.</p><ul>
+<li><b>It is two-dimensional.</b> In Section the air cannot escape round the sides. In Plan it cannot escape over the top. Loads are therefore usually higher than on a real building.</li>
+<li><b>The grid is coarse for real wind.</b> The thin layer of air next to a wall is not resolved. Sharp corners fix where the flow breaks away, so sharp-edged buildings suffer least.</li>
+<li><b>Round shapes are the least dependable.</b> On a curved wall the break-away point depends on the wind speed, the size and the roughness of the wall, and the grid builds the curve from small steps. In a slow-flow check on a round cylinder, the shedding rate matched published values but the drag was 12 to 22% high. At full scale the difference can be larger.</li>
+<li><b>The incoming wind is steady.</b> It has no gusts of its own, so peak values leave out natural gusts.</li>
+<li><b>Neighbours are only partly shown.</b> In 2D, sheltering and channelling between buildings look stronger than they are, because no air passes over or round the ends.</li>
+<li><b>The Eurocode column</b> covers rectangular buildings with flat roofs standing alone, on sites without hills.</li>
+<li><b>Small differences may be noise.</b> The ± range shows how much an average still wanders. Differences smaller than that are not counted.</li></ul>
+<p>Structural design should use BS EN 1991-1-4 with its National Annex, or a wind tunnel test.</p>`);
+
+/* ---------- how the method works, and why it is valid ---------- */
+function how(){const Re=v=>{const p=Math.floor(Math.log10(v));return(v/10**p).toFixed(1)+' × 10<sup>'+p+'</sup>'},U0=plan()?windAt(M.lvl):windAt(G.R),nu=NU*M.ql/3,rm=G.uR*G.R/G.dx/nu,rr=U0*G.R/1.5e-5,steps=1/dtp(),mc=v=>(v*Math.sqrt(3)).toFixed(2),cite=(u,t)=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+show(`<h3>How it works, and why it is valid</h3><p>Most flow programs solve equations for the speed and pressure of the air directly. The lattice Boltzmann method instead follows how much air is moving in each direction. Speed and pressure come out of that.</p>
+<h4>1. Air sorted by direction</h4><p>The wind tunnel is a grid of square cells. In each cell the air is split into nine groups: one at rest and eight moving to the neighbouring cells. Together they give everything needed. Add the groups and you get the <b>density</b>, which gives the pressure. Add them with their directions and you get the <b>wind speed</b>.</p>
+<div class="lb"><svg id="lbR" viewBox="0 0 260 236" role="img" aria-label="Share of the air in each of nine directions"></svg><div><p>Set a wind and see how the air in one settled cell is shared.</p><label class="col"><span>Speed: <b id="lbs"></b> cells per step</span><input type="range" id="lbU" min="0" max="0.3" step="0.01" value="0.1"></label><label class="col"><span>Direction: <b id="lbd"></b></span><input type="range" id="lbA" min="0" max="345" step="15" value="0"></label><p class="note" id="lbT" role="status"></p></div></div>
+<h4>2. Two steps, repeated</h4><p><b>Collide.</b> In every cell, the nine groups are nudged towards the settled mix for that cell’s own density and speed, as drawn above. How hard they are nudged sets how thick (viscous) the air is. <b>Stream.</b> Each group then moves one cell in its own direction. A group that runs into a wall is sent back the way it came, which holds the air still at the wall.</p>
+<p>That is the whole method. Each cell needs only its neighbours, so a graphics card can work on thousands of cells at once.</p>
+<div class="lb"><canvas id="lbC" width="288" height="180" tabindex="0" aria-label="A small box of air. Click to add a puff of pressure"></canvas><div><p>This small box of air runs exactly those two steps. Click it to add a puff of pressure. The wave spreads, bends round the block and echoes off the walls.</p><p class="note" id="lbM"></p><button type="button" id="lbB">Add a puff</button></div></div>
+<h4>3. From air to loads</h4><p>Every group that bounces off a building hands over twice its momentum. Adding those up along the walls gives the push, uplift, overturning and twist directly, with no separate pressure calculation. The values are averaged after the start-up flow has cleared.</p>
+<p>Swirls smaller than a cell cannot be drawn, but they still take energy out of the flow. A standard turbulence model (Smagorinsky) stands in for them by thickening the air where it shears strongly.</p>
+<h4>Why it is valid</h4><ul>
+<li><b>It keeps the books exactly.</b> Collisions neither create nor destroy air or momentum. The box above shows the total staying the same.</li>
+<li><b>It leads to the accepted equations of flow.</b> When the grid is fine and the air moves slowly compared with sound, the two steps reproduce the Navier–Stokes equations, the standard description of moving air. The error falls with the square of the cell size (${cite('https://ntrs.nasa.gov/citations/19990028362','Xu and Luo, NASA/ICASE, 1999')}). The method can also be derived directly from Boltzmann’s equation for gases (${cite('https://arxiv.org/abs/comp-gas/9712001','Shan and He, 1997')}).</li>
+<li><b>It has been compared with real wind.</b> For groups of cube-shaped buildings, a graphics-card lattice Boltzmann model was compared with wind tunnel and full-scale measurements. Speeds in the street were within 3% to about 23%. Ventilation of a single cube was within about 10% facing the wind, but up to 60% out side-on (${cite('https://eprints.whiterose.ac.uk/120807/','King and others, 2017')}). That was a 3D model, so it supports the method, not this app’s 2D numbers.</li>
+<li><b>This app’s own solver has been checked.</b></li></ul>
+<table><tr><th>Check</th><th style="text-align:right">Known answer</th><th style="text-align:right">This solver</th></tr>
+<tr><td>Smooth flow between two walls</td><td class="n">exact curve</td><td class="n">0.08% away</td></tr>
+<tr><td>Square block, slow flow: drag coefficient</td><td class="n">1.37</td><td class="n">1.41</td></tr>
+<tr><td>Square block: shedding rate</td><td class="n">0.137</td><td class="n">0.139</td></tr>
+<tr><td>Round cylinder, slow flow: drag coefficient</td><td class="n">1.33</td><td class="n">1.50 to 1.62</td></tr>
+<tr><td>Round cylinder: shedding rate</td><td class="n">0.163 to 0.169</td><td class="n">0.162 to 0.169</td></tr></table>
+<p>Slow flow here means a Reynolds number of 100. The round cylinder was 12 or 20 cells wide, in three sizes of tunnel; the finer grid gave the closest drag. You can run the first three yourself under “Verification”.</p>
+<h4>This run, checked against the conditions</h4>
+<table><tr><th>Condition</th><th>This run</th><th>What it means</th></tr>
+<tr><td>Air slow compared with sound in the grid</td><td>Mach ${mc(ULAT)} in the free wind${live?', '+mc(peak)+' at the fastest point':''}</td><td>Must stay well below 1. The error grows with its square, so it is a few per cent in the free wind and more in the fastest spots.</td></tr>
+<tr><td>Enough cells across the building</td><td>${M.ql} cells of ${G.dx<1?(G.dx*100).toFixed(0)+' cm':G.dx.toFixed(1)+' m'}</td><td>Enough for the wake and the overall push. Not enough for the thin layer at the walls.</td></tr>
+<tr><td>Short time steps</td><td>${Math.round(steps).toLocaleString('en-GB')} steps per second of wind</td><td>The wind crosses at most a fraction of a cell each step.</td></tr>
+<tr><td>Same thickness of air (Reynolds number)</td><td>about ${Re(rm)}, against ${Re(rr)} in reality</td><td><b>Not met.</b> No affordable grid can meet it at full scale. Sharp-edged buildings are not very sensitive to it; round ones are.</td></tr></table>
+<h4>Where it stops being valid</h4><p>The method is sound. What limits this app is how it is used: in two dimensions, on a coarse grid, with air that is too thick and a wind without gusts. So trust patterns and comparisons more than single numbers, and be most careful with round shapes. “Limits” has the full list.</p>`,1);demo()}
+$('bHow').onclick=()=>G&&how();
+function demo(){const cx=130,cy=118,R=i=>[EX[i],EY[i]];const rose=()=>{const u=+$('lbU').value,a=+$('lbA').value*Math.PI/180,ux=u*Math.cos(a),uy=u*Math.sin(a);let g='',s=0;for(let i=0;i<9;i++){const f=feq(i,1,ux,uy),d=i>4?62:80,x=cx+EX[i]*d,y=cy-EY[i]*d,r=Math.sqrt(f)*46;s+=f;if(i)g+=`<path d="M${cx} ${cy}L${x} ${y}" stroke="var(--line)" stroke-width="1.5"/>`;g+=`<circle cx="${x}" cy="${y}" r="${r.toFixed(1)}" fill="${i?'var(--neon3)':'var(--acc)'}" fill-opacity=".3" stroke="${i?'var(--neon3)':'var(--acc)'}" stroke-width="1.5"/><text x="${x}" y="${i?y+4:y+25}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ink)">${(100*f).toFixed(1)}%</text>`}
+    const l=300*u;if(l>3){const x=cx+l*Math.cos(a),y=cy-l*Math.sin(a);g+=`<path d="M${cx} ${cy}L${x} ${y}" stroke="var(--neon2)" stroke-width="3" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="4" fill="var(--neon2)"/>`}
+    $('lbR').innerHTML=g;$('lbs').textContent=u.toFixed(2);$('lbd').textContent=$('lbA').value+'°';$('lbT').innerHTML=`The nine shares add up to <b>${(100*s).toFixed(1)}%</b>. Weighted by direction, they give back exactly the speed you set (blue line). ${u?'More of the air heads downwind.':'With no wind, opposite directions balance.'}`};$('lbU').oninput=$('lbA').oninput=rose;rose();
+  const nx=72,ny=45,n=nx*ny,s=new Uint8Array(n),c=$('lbC'),g=c.getContext('2d'),im=new ImageData(nx,ny),o=document.createElement('canvas');o.width=nx;o.height=ny;for(let y=16;y<29;y++)for(let x=42;x<50;x++)s[y*nx+x]=1;let f=new Float64Array(9*n),h=new Float64Array(9*n),t=0,m0=0;for(let i=0;i<9;i++)f.fill(WT[i],i*n,(i+1)*n);
+  const mass=()=>{let m=0;for(let k=0;k<n;k++)if(!s[k])for(let i=0;i<9;i++)m+=f[i*n+k];return m},puff=(X,Y)=>{for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const k=y*nx+x;if(s[k])continue;const a=.12*Math.exp(-((x-X)**2+(y-Y)**2)/9);for(let i=0;i<9;i++)f[i*n+k]+=WT[i]*a}m0=mass()};
+  const step=()=>{for(let k=0;k<n;k++){if(s[k])continue;let r=0,u=0,v=0;for(let i=0;i<9;i++){const q=f[i*n+k];r+=q;u+=EX[i]*q;v+=EY[i]*q}u/=r;v/=r;for(let i=0;i<9;i++)f[i*n+k]+=(feq(i,r,u,v)-f[i*n+k])/.62}
+    for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const k=y*nx+x;if(s[k])continue;for(let i=0;i<9;i++){const X=x-EX[i],Y=y-EY[i];h[i*n+k]=X<0||Y<0||X>=nx||Y>=ny||s[Y*nx+X]?f[OPP[i]*n+k]:f[i*n+Y*nx+X]}}[f,h]=[h,f];t++};
+  puff(16,22);c.onpointerdown=e=>{const b=c.getBoundingClientRect();puff((e.clientX-b.left)/b.width*nx,ny-(e.clientY-b.top)/b.height*ny)};$('lbB').onclick=()=>puff(6+Math.random()*30,6+Math.random()*32);
+  const lt=ramp(dark(),'pressure');const tick=()=>{if(!c.isConnected||!$('dlg').open)return;step();for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const k=y*nx+x,q=4*((ny-1-y)*nx+x);let r=0;for(let i=0;i<9;i++)r+=f[i*n+k];const j=4*clamp(127.5+(r-1)*3200,0,255)|0,z=j-j%4;for(let e=0;e<3;e++)im.data[q+e]=s[k]?dark()?150:90:lt[z+e];im.data[q+3]=255}
+    o.getContext('2d').putImageData(im,0,0);g.imageSmoothingEnabled=false;g.drawImage(o,0,0,c.width,c.height);if(t%12==1)$('lbM').innerHTML=`Step ${t}. Total air: <b>${mass().toFixed(6)}</b> units, against ${m0.toFixed(6)} after the last puff.`;requestAnimationFrame(tick)};tick()}
+
+/* ---------- drawing tools: text, box, ellipse, line, arrow and dimension, as in Frame Pusher ----------
+   Notes live in tunnel metres and scale with the zoom, relative to the zoom they were drawn at (s0).
+   t kind; s text; c colour ('' = theme); lw line width; fs text size; b bold; i italic; fl fill; fo its opacity; d dash; al align;
+   ah arrowheads (1 end, 2 start); bd border; off, dm, dp, u, ov = offset, direction, decimals, unit and text of a dimension */
+const ANN=()=>M.ann[M.view],AK={T:'text',G:'box',J:'ell',L:'line',K:'line',D:'dim'},ANAME={text:'Text note',box:'Box',ell:'Ellipse',line:'Line',dim:'Dimension'};
+function newAnn(tool){const t=AK[tool],a={t,x1:0,y1:0,x2:0,y2:0,s:'',c:'',lw:1.75,fs:14,b:0,i:0,fl:'',fo:.2,d:0,al:'c',ah:tool=='K'?1:0,bd:0,off:2,dm:0,dp:2,u:'m',ov:'',s0:S};if(t=='text')Object.assign(a,{s:'Note',lw:1.25,al:'l',bd:1,fs:13});if(t=='dim')Object.assign(a,{lw:1.5,ah:3,fs:12,off:30/S});return a}
+function readAnn(q){if(!q||!ANAME[q.t]||![q.x1,q.y1,q.x2,q.y2].every(Number.isFinite))return null;const n=(v,a,b,d)=>Number.isFinite(+v)?clamp(+v,a,b):d,col=v=>/^#[0-9a-f]{6}$/i.test(v)?v:'';
+  return{t:q.t,x1:q.x1,y1:q.y1,x2:q.x2,y2:q.y2,s:String(q.s??'').slice(0,500),c:col(q.c),lw:n(q.lw,0,8,1.75),fs:n(q.fs,8,40,14),b:+!!q.b,i:+!!q.i,fl:q.fl=='none'?'none':col(q.fl),fo:n(q.fo,0,1,.2),d:n(q.d,0,2,0)|0,al:/^[lcr]$/.test(q.al)?q.al:'c',ah:n(q.ah,0,3,0)|0,bd:+!!q.bd,off:n(q.off,-500,500,2),dm:n(q.dm,0,2,0)|0,dp:n(q.dp,0,4,2)|0,u:String(q.u??'m').slice(0,12),ov:String(q.ov??'').slice(0,80),s0:n(q.s0,.05,500,S)}}
+const annK=a=>Math.min(2.5,Math.max(S/a.s0,6/a.fs)),aFS=a=>a.fs*annK(a),aLW=a=>a.lw>0?Math.max(.6,a.lw*Math.min(1.6,annK(a))):0,aFont=a=>(a.i?'italic ':'')+(a.b?'700 ':'400 ')+aFS(a)+'px system-ui,sans-serif',aLines=a=>a.s.split('\n'),aPad=a=>(a.bd||a.fl?8:2)*annK(a);
+function annW(a){cU.save();cU.font=aFont(a);const w=Math.max(0,...aLines(a).map(s=>cU.measureText(s).width));cU.restore();return w}
+function dimG(a){const dx=a.x2-a.x1,dy=a.y2-a.y1,l=Math.hypot(dx,dy)||1,d=a.dm==1?[dx<0?-1:1,0]:a.dm==2?[0,dy<0?-1:1]:[dx/l,dy/l],n=[-d[1],d[0]],L=dx*d[0]+dy*d[1],q1=[a.x1+n[0]*a.off,a.y1+n[1]*a.off];return{n,L,q1,q2:[q1[0]+d[0]*L,q1[1]+d[1]*L]}}
+function annBox(a){const X1=X(a.x1),Y1=Z(a.y1);if(a.t=='text'){const p=aPad(a);return[X1,Y1,annW(a)+2*p,aLines(a).length*aFS(a)*1.25+2*p]}const xs=[X1,X(a.x2)],ys=[Y1,Z(a.y2)];if(a.t=='dim'){const g=dimG(a);for(const q of[g.q1,g.q2]){xs.push(X(q[0]));ys.push(Z(q[1]))}}const x=Math.min(...xs),y=Math.min(...ys);return[x,y,Math.max(...xs)-x,Math.max(...ys)-y]}
+function annText(c,a,x,y,halo,al=a.al){c.save();c.shadowBlur=0;c.font=aFont(a);c.textAlign=al=='l'?'left':al=='r'?'right':'center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=3;c.strokeStyle=css('--bg');c.fillStyle=a.c||(a.t=='line'?css('--neon2'):css('--ink'));const h=aFS(a)*1.25;aLines(a).forEach((s,i)=>{const yy=y+h*(i+.5);if(halo)c.strokeText(s,x,yy);c.fillText(s,x,yy)});c.restore()}
+const head=(c,x,y,dx,dy,h)=>{const l=Math.hypot(dx,dy)||1,a=dx/l,b=dy/l;c.beginPath();c.moveTo(x,y);c.lineTo(x-a*h-b*h/2,y-b*h+a*h/2);c.lineTo(x-a*h+b*h/2,y-b*h-a*h/2);c.fill()};
+function annDraw(c,a){const col=a.c||css(a.t=='text'?'--acc':'--neon2'),x1=X(a.x1),y1=Z(a.y1),x2=X(a.x2),y2=Z(a.y2),hs=(7+a.lw*1.5)*annK(a),seg=(p,q)=>{c.beginPath();c.moveTo(...p);c.lineTo(...q);c.stroke()};
+  c.strokeStyle=c.fillStyle=col;c.lineWidth=Math.max(aLW(a),.01);c.lineJoin=c.lineCap='round';c.setLineDash(a.d==1?[8,5]:a.d==2?[2,5]:[]);c.shadowColor=col;c.shadowBlur=dark()?7:0;
+  if(a.t=='text'||a.t=='box'||a.t=='ell'){const b=annBox(a),shape=()=>{c.beginPath();if(a.t=='ell')c.ellipse(b[0]+b[2]/2,b[1]+b[3]/2,Math.max(b[2]/2,.5),Math.max(b[3]/2,.5),0,0,7);else c.rect(...b)},fl=a.fl=='none'?'':a.fl||(a.t=='text'&&a.bd?css('--panel'):'');
+    if(fl){c.save();c.globalAlpha=a.fl?a.fo:.92;c.fillStyle=fl;shape();c.fill();c.restore()}if((a.t!='text'||a.bd)&&a.lw>0){shape();c.stroke()}c.setLineDash([]);if(a.t=='text'&&a.bd&&!a.c){c.fillStyle=css('--neon3');c.fillRect(b[0],b[1],3,b[3])}
+    if(a.s){const h=aFS(a)*1.25,n=aLines(a).length,p=a.t=='text'?aPad(a):6,x=a.al=='l'?b[0]+p:a.al=='r'?b[0]+b[2]-p:b[0]+b[2]/2;annText(c,a,x,a.t=='text'?b[1]+p:b[1]+(b[3]-n*h)/2,!fl)}}
+  else if(a.t=='line'){seg([x1,y1],[x2,y2]);c.setLineDash([]);if(a.ah&1)head(c,x2,y2,x2-x1,y2-y1,hs);if(a.ah&2)head(c,x1,y1,x1-x2,y1-y2,hs);
+    if(a.s){const l=Math.hypot(x2-x1,y2-y1)||1;let nx=(y2-y1)/l,ny=-(x2-x1)/l;if(ny>0){nx=-nx;ny=-ny}const h=aLines(a).length*aFS(a)*1.25,o=h/2+aLW(a)+4;annText(c,a,(x1+x2)/2+nx*o,(y1+y2)/2+ny*o-h/2,true,'c')}}
+  else{const g=dimG(a),p=[X(g.q1[0]),Z(g.q1[1])],q=[X(g.q2[0]),Z(g.q2[1])],e=a.off<0?-1:1,ux=g.n[0]*e,uy=-g.n[1]*e;if(Math.abs(a.off)*S>6)for(const[u,v]of[[[x1,y1],p],[[x2,y2],q]])seg([u[0]+ux*3,u[1]+uy*3],[v[0]+ux*5,v[1]+uy*5]);
+    c.setLineDash([]);seg(p,q);if(a.ah&1)head(c,...q,q[0]-p[0],q[1]-p[1],hs);if(a.ah&2)head(c,...p,p[0]-q[0],p[1]-q[1],hs);let t=Math.atan2(q[1]-p[1],q[0]-p[0]);if(t>Math.PI/2||t<=-Math.PI/2)t+=Math.PI;
+    const s=a.ov||Math.abs(g.L).toFixed(a.dp)+(a.u?' '+a.u:'');c.save();c.shadowBlur=0;c.translate((p[0]+q[0])/2,(p[1]+q[1])/2);c.rotate(t);c.font=aFont(a);c.textAlign='center';c.textBaseline='bottom';c.lineWidth=3;c.strokeStyle=css('--bg');c.strokeText(s,0,-3);c.fillText(s,0,-3);c.restore()}}
+function annHandles(a){const h=[[1,X(a.x1),Z(a.y1)]];if(a.t!='text')h.push([2,X(a.x2),Z(a.y2)]);if(a.t=='dim'){const g=dimG(a);h.push([3,X((g.q1[0]+g.q2[0])/2),Z((g.q1[1]+g.q2[1])/2)])}return h}
+function drawAnn(c){if($('oN').checked)ANN().forEach(a=>{c.save();annDraw(c,a);c.restore()});const a=pickd?.t=='a'&&tool!='-'&&ANN()[pickd.i];if(!a)return;const b=annBox(a);c.save();c.strokeStyle=css('--neon3');c.lineWidth=1;c.setLineDash([4,3]);c.strokeRect(b[0]-4.5,b[1]-4.5,b[2]+9,b[3]+9);c.setLineDash([]);c.fillStyle=css('--panel');c.lineWidth=1.5;for(const[,x,y]of annHandles(a)){c.beginPath();c.rect(x-4,y-4,8,8);c.fill();c.stroke()}c.restore()}
+const toSeg=(p,a,b)=>{const l=(b[0]-a[0])**2+(b[1]-a[1])**2,t=l?clamp(((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/l,0,1):0;return Math.hypot(p[0]-a[0]-t*(b[0]-a[0]),p[1]-a[1]-t*(b[1]-a[1]))};
+function annHit(a,p){const b=annBox(a),x=p[0]-b[0],y=p[1]-b[1],fill=a.fl&&a.fl!='none';if(a.t=='text')return x>-4&&y>-4&&x<b[2]+4&&y<b[3]+4;if(a.t=='box')return x>-8&&y>-8&&x<b[2]+8&&y<b[3]+8&&(fill||Math.min(x,y,b[2]-x,b[3]-y)<8);
+  if(a.t=='ell'){const rx=Math.max(1,b[2]/2),ry=Math.max(1,b[3]/2),v=Math.hypot(x/rx-1,y/ry-1);return Math.abs(v-1)*Math.min(rx,ry)<8||fill&&v<1}const e=[X(a.x1),Z(a.y1)],f=[X(a.x2),Z(a.y2)];if(a.t=='line')return toSeg(p,e,f)<8;const g=dimG(a),q=[X(g.q1[0]),Z(g.q1[1])],r=[X(g.q2[0]),Z(g.q2[1])];return toSeg(p,q,r)<8||toSeg(p,e,q)<6||toSeg(p,f,r)<6}
+/* what is under the pointer: 1 + index of a note (0 = none), index of a probe or building (-1 = none) */
+const annAt=p=>$('oN').checked?ANN().findLastIndex(a=>annHit(a,p))+1:0,probeAt=(p,r)=>M.probes[M.view].findIndex(q=>Math.hypot(X(q[0])-p[0],Z(q[1])-p[1])<r);
+const bodyAt=w=>{const q=Ti(w);return V().b.findLastIndex(({p})=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>q[1])!=(b[1]>q[1])&&q[0]<(b[0]-a[0])*(q[1]-a[1])/(b[1]-a[1])+a[0])c=!c}return c})};
+/* a point for a note: snaps to building corners, then to the half-metre grid; Alt places it freely */
+function annPt(p,e,a,k){const w=[ix(p[0]),iz(p[1])];let q=w;if(a.t!='text'&&!e.altKey){let d=11;for(const o of V().b)if(!o.o)for(const v of o.p){const t=T(v),l=Math.hypot(X(t[0])-p[0],Z(t[1])-p[1]);if(l<d){d=l;q=t}}if(q==w)q=[near(w[0]),near(w[1])];else return q}
+  if(e.shiftKey&&k==2){const dx=q[0]-a.x1,dy=q[1]-a.y1,m=Math.max(Math.abs(dx),Math.abs(dy));return a.t=='box'||a.t=='ell'?[a.x1+(dx<0?-m:m),a.y1+(dy<0?-m:m)]:Math.abs(dx)>=Math.abs(dy)?[q[0],a.y1]:[a.x1,q[1]]}return q}
+/* pointer pressed: true when a note or probe took it */
+function annDown(e,p,w,touch){const l=M.probes[M.view],grab=()=>ui.setPointerCapture(e.pointerId);
+  if(tool=='P'){const i=probeAt(p,touch?22:12);if(i>=0){tool='V';pickd={t:'p',i};fields()}else if(!plan()&&w[1]<=0)return true;else if(l.length>=8)toast('Up to 8 probes. Delete one first.');else l.push(w);annPop();commit();dirty=true;return true}
+  if(AK[tool]){if(ANN().length>=200){toast('Up to 200 notes. Delete some first.');return true}const a=newAnn(tool),q=annPt(p,e,a,1);a.x1=a.x2=q[0];a.y1=a.y2=q[1];M.ann[M.view]=ANN().concat([a]);$('oN').checked=true;const i=ANN().length-1;if(a.t=='text'){tool='V';ui.style.cursor='grab';pickd={t:'a',i};annPop(true);commit();fields()}else{grab();drag={k:'ah',i,h:2,make:true}}dirty=true;return true}
+  if(tool!='V')return false;
+  if(pickd?.t=='a'){const h=annHandles(ANN()[pickd.i]).findLast(h=>Math.hypot(p[0]-h[1],p[1]-h[2])<(touch?18:9));if(h){grab();drag={k:'ah',i:pickd.i,h:h[0]};return true}}
+  const i=probeAt(p,touch?22:12);if(i>=0){grab();pickd={t:'p',i};drag={k:'pm',i,from:w,o:l[i]};annPop();dirty=true;return true}
+  if(!pick(p,touch?24:14)){const j=annAt(p)-1;if(j>=0){grab();pickd={t:'a',i:j};drag={k:'am',i:j,from:w,o:{...ANN()[j]}};annPop();dirty=true;return true}}
+  if(pickd){pickd=null;annPop();dirty=true}return false}
+function annMove(e,p,w){const d=drag;if(!/^(ah|am|pm)$/.test(d.k))return false;d.moved=1;
+  if(d.k=='pm'){M.probes[M.view][d.i]=[d.o[0]+w[0]-d.from[0],plan()?d.o[1]+w[1]-d.from[1]:Math.max(.05,d.o[1]+w[1]-d.from[1])];return true}
+  const a=ANN()[d.i];if(d.k=='am'){let dx=w[0]-d.from[0],dy=w[1]-d.from[1];if(a.t!='text'&&!e.altKey){dx=near(dx);dy=near(dy)}a.x1=d.o.x1+dx;a.x2=d.o.x2+dx;a.y1=d.o.y1+dy;a.y2=d.o.y2+dy}
+  else if(d.h==3){const g=dimG(a);a.off=+((w[0]-a.x1)*g.n[0]+(w[1]-a.y1)*g.n[1]).toFixed(2)}else{const q=annPt(p,e,a,d.h);a['x'+d.h]=q[0];a['y'+d.h]=q[1]}return true}
+function annDrop(d){if(!d||!/^(ah|am|pm)$/.test(d.k))return false;if(d.make){const a=ANN()[d.i];tool='V';if(Math.hypot(X(a.x2)-X(a.x1),Z(a.y2)-Z(a.y1))<5)M.ann[M.view]=ANN().slice(0,-1);else pickd={t:'a',i:d.i};fields()}annPop();if(d.moved)commit();return true}
+function removeSel(){if(sw?.on)return;if(!pickd){if(many())dropB();else toast('Select a note, a probe or one of several buildings first, then press Delete.');return}const l=pickd.t=='a'?M.ann:M.probes;l[M.view]=l[M.view].filter((_,i)=>i!=pickd.i);pickd=null;annPop();commit();dirty=true}
+function annDup(){const a=ANN()[pickd.i],d=18/S;M.ann[M.view]=ANN().concat([{...a,x1:a.x1+d,x2:a.x2+d,y1:a.y1-d,y2:a.y2-d}]);pickd={t:'a',i:ANN().length-1};annPop();commit();dirty=true}
+/* the pop-up beside a selected note or probe */
+function annPop(focus){const e=$('pop');if(!pickd){e.hidden=true;return}e.replaceChildren();e.hidden=false;const el=(t,o={},...k)=>{const x=Object.assign(document.createElement(t),o);x.append(...k);return x},row=(n,...k)=>e.append(el('div',{className:'r'},el('span',{textContent:n}),...k)),btn=(t,on,f,ti)=>{const b=el('button',{type:'button',textContent:t,title:ti||'',onclick:()=>{f();annPop();commit();dirty=true}});b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',!!on);return b},end=(...k)=>e.append(el('div',{className:'two'},...k)),del=el('button',{type:'button',textContent:'Delete',title:'Delete key',onclick:removeSel});
+  e.append(el('button',{type:'button',className:'x',textContent:'✕',ariaLabel:'Close',onclick:()=>{pickd=null;annPop();dirty=true}}));
+  if(pickd.t=='p'){e.append(el('h4',{textContent:'Probe '+(pickd.i+1)}),el('div',{id:'prd'}));end(del,el('button',{type:'button',textContent:'Delete all probes',onclick:()=>{M.probes[M.view]=[];pickd=null;annPop();commit();dirty=true}}));popRead();place();return}
+  const a=ANN()[pickd.i],i=pickd.i,set=f=>v=>{f(v,ANN()[i]);dirty=true},num=(n,k,lo,hi,st)=>row(n,el('input',{type:'range',min:lo,max:hi,step:st,value:a[k],ariaLabel:n,oninput:x=>set((v,q)=>q[k]=v)(+x.target.value),onchange:commit})),inp=(k,w)=>{const x=el('input',{type:'text',value:a[k],ariaLabel:k=='u'?'Unit':'Text',oninput:q=>set((v,o)=>o[k]=v)(q.target.value),onchange:commit});x.style.width=w;return x},pickC=(k,d)=>el('input',{type:'color',value:a[k]&&a[k]!='none'?a[k]:d,ariaLabel:'Colour',oninput:q=>set((v,o)=>o[k]=v)(q.target.value),onchange:commit}),sel=(k,o)=>{const x=el('select',{onchange:q=>{set((v,z)=>z[k]=v)(+q.target.value);commit()}},...o.map((t,j)=>new Option(t,j)));x.value=a[k];return x};
+  e.append(el('h4',{textContent:a.t=='line'&&a.ah?'Arrow':ANAME[a.t]}));
+  if(a.t=='dim')row('Text override',inp('ov','110px'));else{const t=el('textarea',{rows:a.t=='text'?3:2,value:a.s,placeholder:a.t=='text'?'Note text':'Label (optional)',oninput:q=>set((v,o)=>o.s=v)(q.target.value.slice(0,500)),onchange:commit});e.append(t);if(focus)setTimeout(()=>{t.focus();t.select()})}
+  num('Text size','fs',8,40,1);const now=()=>ANN()[i];row('Style',btn('B',a.b,()=>now().b^=1,'Bold'),btn('I',a.i,()=>now().i^=1,'Italic'),...(a.t=='dim'?[]:[['l','Left'],['c','Centre'],['r','Right']].map(([k,t])=>btn(t[0],a.al==k,()=>now().al=k,'Align '+t.toLowerCase()))));
+  row('Colour',pickC('c','#7c3aed'),btn('Auto',!a.c,()=>now().c='','Use the theme colour'));
+  if(a.t!='line'&&a.t!='dim'){const none=a.t=='text'?a.fl=='none':!a.fl;row('Fill',pickC('fl','#fde68a'),...(a.t=='text'?[btn('Auto',!a.fl,()=>now().fl='')]:[]),btn('None',none,()=>now().fl=a.t=='text'?'none':''));num('Fill opacity','fo',0,1,.05)}
+  if(a.t=='text')row('Border',btn(a.bd?'On':'Off',a.bd,()=>now().bd^=1));num(a.t=='text'?'Border width':'Line width','lw',0,8,.25);
+  if(a.t!='text')row('Line style',sel('d',['Solid','Dashed','Dotted']));if(a.t=='line'||a.t=='dim')row('Arrowheads',sel('ah',['None','End','Start','Both']));
+  if(a.t=='dim'){row('Measure',sel('dm',['Aligned','Horizontal','Vertical']));row('Decimals',sel('dp',['0','1','2','3','4']));row('Unit',inp('u','60px'))}
+  end(el('button',{type:'button',textContent:'Duplicate',onclick:annDup}),del);place()}
+function place(){const e=$('pop'),b=pickd.t=='a'?annBox(ANN()[pickd.i]):(q=>[X(q[0])-6,Z(q[1])-6,12,12])(M.probes[M.view][pickd.i]),w=e.offsetWidth,h=e.offsetHeight;let x=b[0]+b[2]+16;if(x+w>W-8)x=b[0]-w-16;e.style.left=clamp(x,8,Math.max(8,W-w-8))+'px';e.style.top=clamp(b[1],56,Math.max(56,H-h-8))+'px'}
+function popRead(){const e=$('prd');if(!e||pickd?.t!='p')return;const p=M.probes[M.view][pickd.i],r=p&&read(p);if(!p)return;const h=`<table><tr><td>Position</td><td>${p[0].toFixed(1)} m, ${p[1].toFixed(1)} m${plan()?'':' up'}</td></tr>`+(r?`<tr><td>Speed${M.avg&&mean?' (average)':''}</td><td>${r.s.toFixed(1)} m/s</td></tr><tr><td>Free wind ×</td><td>${r.k.toFixed(2)}${r.back?', reversed':''}</td></tr><tr><td>Pressure</td><td>${sgn(r.p,0)} Pa</td></tr>`:'<tr><td colspan="2">Inside a building or outside the tunnel.</td></tr>')+'</table>';if(e.innerHTML!=h)e.innerHTML=h}
+
+
 $('bChk').onclick=async()=>{const head='<h3>Verification</h3>',was=playing;show(head+'<p>Running the checks…</p>');setPlay(false);await new Promise(r=>setTimeout(r,60));
   try{const cpu=c=>new CpuSim(c),card=gpu&&(c=>new GpuSim(gpu.device,gpu.pipe,c)),r=await CHECKS.channel(card||cpu),pair=card?await CHECKS.pair(card,cpu):null;let bl=null,note='';
     const row=(n,e,g,ok)=>`<tr><td>${n}</td><td class="n">${e}</td><td class="n">${g}</td><td class="${ok?'ok':'bad'}">${ok?'✓ Pass':'✗ Fail'}</td></tr>`,px=u=>50+u*400,py=i=>190-(i+.5)/r.got.length*170;
+    const cal=EC.run({vmap:22.1*1.1/(1+.105*(10/16.2)**.2),alt:105,dir:8,shore:100,town:true,into:2,hdis:0,damp:.08},20,29,27),cbl=EC.run({vmap:22.1*1.1/(1+.105*(10/16.2)**.2),alt:105,dir:7,shore:100,town:true,into:4,hdis:0,damp:.08},29,20,27),F1=cbl.F/1e3,F2=cal.F/1e3;
     const page=()=>show(`${head}<p>These run the solver on this ${card?'graphics card':'processor'}, on cases with a known answer.</p><table><tr><th>Check</th><th style="text-align:right">Expected</th><th style="text-align:right">Found</th><th>Result</th></tr>
 ${row('Smooth flow between two walls: average difference from the exact solution','under 1%',(100*r.err).toFixed(3)+'%',r.err<.01)}${pair==null?'':row('Graphics card against processor, wind past a block: largest difference in speed or load','under 1%',(100*pair).toFixed(3)+'%',pair<.01)}
-${bl?row('Square block in a channel: drag coefficient','1.37 ± 5%',bl.cd.toFixed(3),Math.abs(bl.cd/1.37-1)<.05)+row('The same block: shedding rate (Strouhal number)','0.137 ± 5%',bl.st.toFixed(4),Math.abs(bl.st/.137-1)<.05):''}</table>${note}
+${bl?row('Square block in a channel: drag coefficient','1.37 ± 5%',bl.cd.toFixed(3),Math.abs(bl.cd/1.37-1)<.05)+row('The same block: shedding rate (Strouhal number)','0.137 ± 5%',bl.st.toFixed(4),Math.abs(bl.st/.137-1)<.05):''}${row('Eurocode: SCI P394 worked example, wind on the wide face','577 kN ± 1%',F1.toFixed(0)+' kN',Math.abs(F1/577-1)<.01)}${row('Eurocode: the same building, wind on the narrow face','460 kN ± 1%',F2.toFixed(0)+' kN',Math.abs(F2/460-1)<.01)}</table>${note}
 <h4>Speed between the walls</h4><svg viewBox="0 0 500 230" role="img" aria-label="Computed speeds lie on the exact curve"><path d="M50 20V190H460" fill="none" stroke="var(--mut)"/><path d="${r.exact.map((u,i)=>(i?'L':'M')+px(u).toFixed(1)+' '+py(i).toFixed(1)).join('')}" fill="none" stroke="var(--neon2)" stroke-width="2"/>${r.got.map((u,i)=>i%2?'':`<circle cx="${px(u).toFixed(1)}" cy="${py(i).toFixed(1)}" r="4" fill="var(--neon3)" stroke="var(--panel)" stroke-width="1.5"/>`).join('')}
 <g fill="var(--mut)" font-size="12"><text x="50" y="207" text-anchor="middle">0</text><text x="450" y="207" text-anchor="middle">1</text><text x="250" y="224" text-anchor="middle">Speed ÷ exact peak speed</text><text x="42" y="190" text-anchor="end">wall</text><text x="42" y="28" text-anchor="end">wall</text></g><g font-size="12" fill="var(--ink)"><path d="M70 60h24" stroke="var(--neon2)" stroke-width="2"/><text x="100" y="64">Exact</text><circle cx="82" cy="80" r="4" fill="var(--neon3)"/><text x="100" y="84">Computed</text></g></svg>
-<p>The block case is smooth, slow flow (Reynolds number 100, block one eighth of the channel width). The expected values are those of Breuer and others (2000), as quoted in later papers. These checks show the solver works. They do not show that the loads on a real building are right, because real wind is far more turbulent.</p>`);
+<p>The block case is smooth, slow flow (Reynolds number 100, block one eighth of the channel width). The expected values are those of Breuer and others (2000), as quoted in later papers. The Eurocode example is the Sheffield Bioincubator, with its altitude factor rounded to 1.1 as the book does. Without that rounding, both forces come out about 1.5% lower. These checks show the solver works. They do not show that the loads on a real building are right, because real wind is far more turbulent.</p>`);
     if(!card){note='<p>The square block check is skipped on the processor, where it takes several minutes.</p>';page()}
     else{const go=p=>{note=`<p id="blk">Running the square block check, ${Math.round(100*p)}%…</p>`;const e=$('blk');if(e)e.textContent=`Running the square block check, ${Math.round(100*p)}%…`;else page()};go(0);const b=await CHECKS.block(c=>new GpuSim(gpu.device,gpu.pipe,c),p=>{if(!$('dlg').open)throw'closed';go(p)});bl=b;note='';page()}}
   catch(e){if(e!='closed'){show(head+'<p class="bad">The checks could not run.</p>');console.error(e)}}setPlay(was)};
 
 /* ---------- start ---------- */
-async function start(d){Object.assign(M,d?.M||{});let why='';
+async function start(d){let why='',seen=false;try{seen=!!localStorage.getItem('windpusher-seen');if(!d?.M){const t=localStorage.getItem('windpusher');if(t)Object.assign(M,readCase(JSON.parse(t)))}}catch(e){}if(d?.M)Object.assign(M,d.M);
   const g=/[?&]cpu/.test(location.search)?{why:'asked for by the page address'}:await GpuSim.device();
   if(g.device){try{g.pipe=await GpuSim.pipeline(g.device);gpu=g;devText='Graphics card (WebGPU'+(g.name?', '+g.name:'')+')';
       g.device.lost.then(i=>{if(i.reason=='destroyed')return;gpu=null;sim=null;M.ql=16;devText='Processor (the graphics card stopped responding)';build();clearP();fields();toast('The graphics card stopped responding, so the app switched to the processor.')})}
     catch(e){why=e.message;console.error(e)}}else why=g.why;
   if(!gpu){M.ql=16;devText='Processor only: '+why;toast('Running on the processor, with a coarser grid: '+why+'.')}
-  if(innerWidth<761)$('info').open=$('loads').open=false;presets();limits();build();colours();size();new ResizeObserver(size).observe(wrap);fields();info();requestAnimationFrame(t=>{last=rT=uiT=t;loop(t)})}
+  const small=matchMedia('(max-width:760px)'),dockAt=()=>(small.matches?document.querySelector('main'):wrap).append($('dock'));dockAt();small.addEventListener('change',dockAt);presets();limits();build();colours();size();new ResizeObserver(size).observe(wrap);fields();info();commit();if(!seen&&!d?.M)guide();requestAnimationFrame(t=>{last=rT=uiT=t;loop(t)})}
 window.claude?.hot?.snapshot(()=>({M}));
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data);
 }
